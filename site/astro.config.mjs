@@ -47,6 +47,7 @@ export default defineConfig({
       plugins: [starlightLinksValidator({ errorOnRelativeLinks: false, errorOnInvalidHashes: false })],
       sidebar: [
         { label: 'Vision', link: '/vision/' },
+        { label: 'Repositories', link: '/repositories/' },
         {
           label: 'Legal',
           items: [
