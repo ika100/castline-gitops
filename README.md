@@ -4,6 +4,30 @@
 > **Under construction, not ready for use.** Castline is being built in the open; nothing here works end to end yet.
 > There is **no license yet**: the code is visible but not licensed for reuse. A license follows once milestone M1 works.
 
+**Castline runs [sdlc-foundry](https://ika100.github.io/sdlc-foundry/) on a server you own.** Approved work is built,
+checked and delivered around the clock, and people step in only to decide.
+
+- **Website:** https://ika100.github.io/castline-gitops/ ([vision](https://ika100.github.io/castline-gitops/vision/),
+  [repositories](https://ika100.github.io/castline-gitops/repositories/))
+- **Status:** milestone M1, one owner's server, is specified and planned. The build starts once sdlc-foundry releases
+  the dispatcher pieces Castline relies on.
+
+## The repositories
+
+| Repository | What it holds |
+|---|---|
+| **castline-gitops** (this repo) | The system repo: vision, system specs and plans, every Kubernetes manifest, the installer, the website (`site/`) |
+| [castline-control](https://github.com/ika100/castline-control) | The control service: runs the sdlc-foundry dispatcher for the worker slots, admits only triaged work, mints per-unit GitHub tokens, offers the owner status, pause, resume and answer |
+| [castline-worker](https://github.com/ika100/castline-worker) | The worker: each replica is one slot that builds one unit at a time in a fresh container with a pinned sdlc-foundry release |
+
+## Read first
+
+- [docs/VISION.md](docs/VISION.md): the problem, the boundary to sdlc-foundry, the principles and the milestones
+- [Spec 001, "M1: one owner's server"](docs/specs/001-m1-one-owner-s-server/spec.md): the acceptance criteria of M1
+- [Plan 001](docs/plan/001-m1-one-owner-s-server.md): which repository builds what, and the control-to-worker contract
+
+## Working on this repo
+
 GitOps repo for the castline system
 
 ## Install (one owner's server, spec 001)
