@@ -6,7 +6,11 @@ metadata:
 spec:
   generators:
   - list:
-      elements: []
+      elements:
+      - name: castline-control
+        namespace: castline-dev
+      - name: castline-worker
+        namespace: castline-dev
   template:
     metadata:
       name: '{{name}}-dev'
