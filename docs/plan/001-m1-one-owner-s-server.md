@@ -16,7 +16,7 @@ repos:
       - {env: {CASTLINE_SYSTEM_REPO: 'ika100/castline-gitops', HTTPS_PROXY: 'http://castline-egress:3129', NO_PROXY: 'localhost,127.0.0.1'}, component: castline-control}
     arguments: |
       Beyond these operations the feature PR carries hand-written files (see the castline-gitops section of the body):
-      install.sh and the `castline` host command (status, pause, drain, resume, answer, check); external/castline-egress
+      install.sh and the `castline` host command (status, pause, resume, answer, check); external/castline-egress
       (Squid allowlist proxy with a log-only mode, NetworkPolicies of workers, control and the proxy); system.yaml: worker
       pod hardening, secretRefs castline-settings (incl. the run store and the state repo, control only), castline-claude,
       castline-github-app, castline-worker-auth, a generated castline-item-key (control only), castline-egress registered as
@@ -32,12 +32,12 @@ repos:
       - "Given a repo on the line, when the dispatcher's admission step asks control about an item before a hand-off, then control approves it with an opaque admission value only for a spec approved on main or an issue whose triage label was applied by a user GitHub reports with write, maintain or admin permission, and declines every other item, so that it gets no claim, takes no slot and counts as no attempt; for an approved issue control supplies the title and body it froze at triage, recorded with their SHA-256 in the private state repo, as the claim's issue text (system AC-001.3, AC-001.5)"
       - "Given an admitted issue item, when its live title or body no longer matches the frozen SHA-256, then control raises one spec 264 need of kind `hold` with the reason \"issue edited after triage\" for that item, and every later claim for it still carries only the frozen text (system AC-001.3, AC-001.12)"
       - "Given admitted items and the line running, when a worker calls POST /v1/slots/claim, then control runs the dispatcher's claim command and answers 200 with the claim document unchanged, or 204 with the dispatcher's reason when it prints `\"claim\": null`; when a worker calls POST /v1/claims/{claim_id}/outcome, control runs the dispatcher's report command with the outcome unchanged; control chooses no item and keeps no lease, retry or liveness state and no scheduler of its own (system AC-001.4)"
-      - "Given a slot building a unit, when its worker is killed or stops reporting for 5 minutes, then the dispatcher hands the unit out once more and a second loss becomes its `stuck` need with the reason \"slot lost twice\"; when control is killed and restarts, the dispatcher rebuilds from GitHub and the run store named by CPLAT_RUNS_REPO, control rebuilds its admissions from the state repo, no started unit is lost or built twice, and only control holds the run store credential (system AC-001.5)"
+      - "Given a slot whose worker is killed or stops working, when the claim's lease runs out (control asks the claim command for 180 minutes on every claim, with no renewal), then the dispatcher hands the unit out once more, from the last checkpoint pushed to its branch, and a second loss becomes its `stuck` need with the reason \"slot lost twice\"; when control is killed and restarts, the dispatcher rebuilds from GitHub and the run store named by CPLAT_RUNS_REPO, control rebuilds its admissions from the state repo, no started unit is lost or built twice, and only control holds the run store credential (system AC-001.5)"
       - "Given a claim handed to a slot, when the slot calls POST /v1/claims/{claim_id}/token with that claim's admission value, then control answers 201 with a GitHub App installation token for exactly that unit's repos (never the run store, the state repo or the system repo) with contents, pull requests and actions write, checks, statuses and metadata read, no workflows and no administration, valid at most 1 hour; a token or outcome call for a claim the slot was not given, presenting another item's admission value or none, or for a claim no longer open gets 403 claim_not_held and changes nothing (system AC-001.7)"
-      - "Given a running server, when a signed-in admin calls GET /v1/status or runs `castline-ctl status` with or without `--json`, then it shows the line state, each slot as idle or its unit and since when (from the dispatcher's remote-slot state), every held, stuck or escalated unit with its reason, the `budget` need while it is raised, today's spend from the dispatcher's ledger including each slot's reported cost against the daily budget in USD, and every credential that expires within 14 days with its date or \"expiry unknown\" (system AC-001.8, AC-001.9)"
-      - "Given an admin's POST /v1/line/pause, /drain or /resume, when control passes it to the dispatcher, then pause hands out no claim and running units stop at their next step held \"paused\" with no notification, drain lets them finish and turns drained, and resume hands held-by-pause and ready units out again; given the daily budget setting passed to the dispatcher, reaching it in the ledger raises the dispatcher's `budget` need, hands out no claim and makes running units stop at their next step and wait, until 00:00 UTC or a raised budget; control keeps no line or budget state of its own (system AC-001.9, AC-001.10)"
-      - "Given a held, escalated or `stuck` unit, a raised `budget` need or an \"issue edited after triage\" hold, when it is raised, then the owner's notification is sdlc-foundry's, sent from control through the configured channel once per item and reason and once for the budget need, a repeat sends nothing, and control sends no notification kind of its own and none for a start, a merge or a \"paused\" hold (system AC-001.12)"
-      - "Given the calls status, pause, drain, resume and answer, when a caller sends no GitHub bearer token it gets 401 github_signin_missing, and with a token of a user without admin on the system repo 403 admin_required, each naming what is missing and leaving the line state and every unit unchanged; a signed-in admin of the system repo is served (system AC-001.14)"
+      - "Given a running server, when a signed-in admin calls GET /v1/status or runs `castline-ctl status` with or without `--json`, then it shows the line state (\"running\", \"paused\" while units still run, \"paused, drained\" once nothing runs), each slot as idle or its unit and since when (from the dispatcher's remote-slot state), every held, stuck or escalated unit with its reason, the `budget` need while it is raised, today's spend from the dispatcher's ledger including each slot's reported cost against the daily budget in USD, and every credential that expires within 14 days with its date or \"expiry unknown\" (system AC-001.8, AC-001.9)"
+      - "Given an admin's POST /v1/line/pause or /resume, when control passes it to the dispatcher, then pause hands out no new claim while running units run to their end and sends no notification, and resume hands ready units out again; given the daily budget setting passed to the dispatcher, reaching it in the ledger raises the dispatcher's `budget` need and hands out no new claim while running units run to their end, so the day's cost exceeds the budget by at most the cost of the units running on the 2 slots, until 00:00 UTC or a raised budget; control keeps no line or budget state of its own and never stops a running unit (system AC-001.9, AC-001.10)"
+      - "Given a held, escalated or `stuck` unit, a raised `budget` need or an \"issue edited after triage\" hold, when it is raised, then the owner's notification is sdlc-foundry's, sent from control through the configured channel once per item and reason and once for the budget need, a repeat sends nothing, and control sends no notification kind of its own and none for the owner's pause, a start or a merge (system AC-001.12)"
+      - "Given the calls status, pause, resume and answer, when a caller sends no GitHub bearer token it gets 401 github_signin_missing, and with a token of a user without admin on the system repo 403 admin_required, each naming what is missing and leaving the line state and every unit unchanged; a signed-in admin of the system repo is served (system AC-001.14)"
       - "Given a unit escalated or held waiting for the owner, when an admin's POST /v1/items/{item_id}/answer reaches control, then control passes the text to the dispatcher's answer for that item, which commits it to the unit's branch, and answers 200, and the next claim for the item names that branch and the commit to resume from; an answer for an item waiting for no answer gets 409 not_waiting naming the item's state and nothing changes (system AC-001.16)"
       - "Given `castline-ctl check`, when it runs, then it lists in one run every failing check (GitHub App key, App installed on each line repo, the run store setting present and the store private and writable by control, the state repo private and writable by control, branch protection on main, secret scanning and push protection, the daily budget setting, and each worker's reported Claude credential and allowlisted-host checks), each with a one-line fix, and exits 1; with every check passing it prints \"all checks passed\" and exits 0 (system AC-001.2)"
     arguments: |
@@ -53,8 +53,8 @@ repos:
     acs: [AC-001.1, AC-001.2, AC-001.3, AC-001.4, AC-001.5, AC-001.6, AC-001.7, AC-001.8, AC-001.9, AC-001.10, AC-001.11, AC-001.12, AC-001.16]
     criteria:
       - "Given a started worker container, when control has answered its first POST /v1/slots/claim, then the worker reports ready, builds at most one claimed unit per container life with the build command of the sdlc-foundry release pinned in its image, and exits after its outcome is reported so that the next unit gets a fresh container (system AC-001.1, AC-001.4)"
-      - "Given a claim being built, when the build command ends, then the worker sends its outcome unchanged to POST /v1/claims/{claim_id}/outcome, retrying every 30 s until control accepts it or the claim's lease_expires_at passes, then exits; a worker killed mid-build leaves the unit to the dispatcher's loss handling, and the next container starts with an empty worktree (system AC-001.5)"
-      - "Given the line paused or the dispatcher's `budget` need raised while a unit builds, when the build reaches its next step, then the unit stops there with its branch pushed, its outcome and cost go back to the dispatcher, and the worker wipes its worktree and exits; without either the build finishes (system AC-001.9, AC-001.10)"
+      - "Given a claim being built, when its build is still running 5 minutes before the claim's `lease_expires_at`, then the worker ends the build command, sends no outcome and exits, so the lease runs out with no slot building and the next slot resumes from the last pushed checkpoint; a test with a fake claim whose lease ends 6 minutes after the hand-off shows the build ended and the worker gone before the lease ends (system AC-001.5)"
+      - "Given the line paused or the dispatcher's `budget` need raised while a unit builds, when its build ends, then the worker sends its outcome unchanged to POST /v1/claims/{claim_id}/outcome, retrying every 30 s until control accepts it or the claim's `lease_expires_at` passes, then exits; a pause or the budget never stops a running build, and a claim answered 204 starts no build (system AC-001.9, AC-001.10)"
       - "Given a claim with `resume` true, when the worker builds it, then it checks out exactly the claim's `resume_commit` on the claim's branch from GitHub, where the checkpoint and the owner's answers are, reads nothing from the run store, and no step the checkpoint marks done runs again (system AC-001.16)"
       - "Given an item token that expires in less than 10 minutes, when the build still runs, then the worker gets a fresh one from POST /v1/claims/{claim_id}/token and the build continues with it; every Castline call carries the claim's admission value, which the worker keeps only in memory; an issue unit is built only from the claim's `issue` text with its `sha256` checked, and the worker never calls GitHub for the live issue (system AC-001.3, AC-001.7)"
       - "Given a worker container, when it is inspected, then it runs as uid 10001 and never as root, finds no service-account token under /var/run/secrets/kubernetes.io/serviceaccount, holds no cluster, prod, run store or notification credential, and wipes its worktree before it exits and again before it claims; a test fails for each of these when the defence is removed (system AC-001.6)"
@@ -89,13 +89,13 @@ Three repos, no new ones.
 - **castline-worker** is one remote slot: it runs spec 265's build command on one claim per container life.
 - **castline-gitops** owns everything that is cluster, network, install, host command, threat model and proof.
 
-Leasing, retry, `stuck`, the budget need, pause and drain, answers, landing, the ledger, the run store and notifications are sdlc-foundry's. Spec 265 has no network service and leaves the transport to the caller, so control's claim and outcome calls carry its documents unchanged. Castline adds no scheduler, lease, retry, budget or notification logic of its own (non-goal).
+Leasing, retry, `stuck`, the budget need, pause, answers, landing, the ledger, the run store and notifications are sdlc-foundry's. Spec 265 has no network service and leaves the transport to the caller, so control's claim and outcome calls carry its documents unchanged. Castline adds no scheduler, lease, retry, budget or notification logic of its own (non-goal).
 
 ## Blocking dependencies
 
 The component repos pin one sdlc-foundry release that contains specs 262, 263, 264 and 265. `/system:ship` must not start castline-control or castline-worker before that release exists.
 
-- **Unattended dispatcher (spec 262).** Runs without a person; pause and drain; daily USD budget with the `budget` need and a 00:00 UTC reset; rebuild after a restart from GitHub and the run store (CPLAT_RUNS_REPO).
+- **Unattended dispatcher (spec 262).** Runs without a person; pause, which stops new hand-offs only; daily USD budget with the `budget` need and a 00:00 UTC reset; rebuild after a restart from GitHub and the run store (CPLAT_RUNS_REPO).
 - **Versioned public `cplat` JSON outputs (spec 263).** Control reads `needs`, `dispatch status` (including the `remote:` slot state), `dispatch report` (the ledger) and `runs`.
 - **Caller-raised holds (spec 264).** Used only for the hold Castline raises itself: "issue edited after triage", need kind `hold`, notified once per item and reason.
 - **Remote slots (spec 265, approved).** The claim, build and report commands with their documents:
@@ -104,18 +104,6 @@ The component repos pin one sdlc-foundry release that contains specs 262, 263, 2
   - `branch` and `resume_commit` in the claim, with progress and answers on the branch on GitHub;
   - `slot lost twice` as a `stuck` need, and a reached budget as the `budget` need;
   - the run record written to the run store by the report command, so no slot reads or writes the store.
-
-**Two conflicts between spec 001 and spec 265 that must be answered before `/system:ship`.** The plan states these criteria as spec 001 approves them, but no repo can build them on spec 265 as written:
-1. **The 5-minute loss (AC-001.5, A26).** Spec 265 has no liveness signal during a build and no lease renewal. A claim's lease lasts 30 to 1440 minutes (default 360), and loss is detected only when the lease runs out (265 A8, AC-265.8). Spec 265 also has no command to release a claim early. Castline cannot detect a lost slot within 5 minutes without lease logic of its own, which is a non-goal. Options:
-   - amend AC-001.5 to "when the claim's lease (minimum 30 minutes) runs out";
-   - or ask sdlc-foundry for a short lease with renewal, or an early release.
-
-   Control-criterion 4 and worker-criterion 2 change with the answer.
-2. **Stopping running units at their next step (AC-001.9, AC-001.10, AC-001.16).** Spec 265 makes this a non-goal: "Stopping a running remote unit from the dispatcher (pause, stop or a caller hold reach it only at its next claim)". Its A16 says running remote units go on to their end. Killing the build from the worker gives no outcome, so the lost lease counts as `unfinished` and a second pause makes the unit `stuck`. Options:
-   - amend AC-001.9 and AC-001.10 so running units finish and only new claims stop;
-   - or ask sdlc-foundry for a build command that, on a stop signal, ends at its next checkpoint, pushes and writes an outcome that counts toward no `stuck` limit.
-
-   Control-criterion 7 and worker-criterion 3 change with the answer.
 
 - **The system repo entry is more than data.** `cplat system ship entry apply` runs only the three `gitops:` operations. AC-001.1, .2, .6, .7, .11, .14, .15 and .16 also need hand-written files in this repo: the installer, the host command, an external kustomize package, system.yaml keys that no operation sets, docs and a CI workflow. They are built and reviewed like code in the feature PR `feature/001-m1-system-repo`, which merges before the joint dev PR lands. AC-001.13, the journey, comes only after everything has merged.
 
@@ -139,7 +127,7 @@ The component repos pin one sdlc-foundry release that contains specs 262, 263, 2
   - `castline-worker-auth`: a random bearer shared by control and the workers.
   - The entry also declares `castline-item-key` as `generate: [CASTLINE_ITEM_KEY]` on control.
 - It waits until control and 2 worker pods are ready, then runs `castline check` (AC-001.2).
-- **Host command.** It installs `/usr/local/bin/castline`, which offers `castline status|pause|drain|resume|check [--json]` and `castline answer <item> <text>`. Each runs as `sudo castline ...`, since the k3s kubeconfig is root-only. The command runs `kubectl exec -i -n castline-dev deploy/castline-control -- castline-ctl ...` and passes the invoking user's `gh auth token` and the answer text on stdin, never as arguments. This is how the A20 client reaches control's API, which is not exposed, from inside the cluster (AC-001.14, AC-001.16).
+- **Host command.** It installs `/usr/local/bin/castline`, which offers `castline status|pause|resume|check [--json]` and `castline answer <item> <text>`. Each runs as `sudo castline ...`, since the k3s kubeconfig is root-only. The command runs `kubectl exec -i -n castline-dev deploy/castline-control -- castline-ctl ...` and passes the invoking user's `gh auth token` and the answer text on stdin, never as arguments. This is how the A20 client reaches control's API, which is not exposed, from inside the cluster (AC-001.14, AC-001.16).
 - **Raising the budget** means re-running the install command with a higher `--daily-budget-usd`. That updates `castline-settings` and restarts control; the dispatcher rebuilds (AC-001.5) and resumes (AC-001.10).
 
 **Egress filtering (decided):** two layers.
@@ -188,7 +176,7 @@ Why this design: a NetworkPolicy matches IPs, and these hosts sit behind changin
   - from one worker pod, token and outcome calls for the other slot's claim are refused with 403 `claim_not_held`, both with no admission value and with the worker's own item's value;
   - a building unit gets a fresh token before expiry;
   - a CI-file PR without the owner's CODEOWNERS review cannot merge (checked from branch protection and CODEOWNERS on the line repos).
-- **Control API reach (AC-001.14).** From a worker pod, calls to status, pause, drain, resume and answer without a sign-in get 401. A connection to the node from outside the cluster finds no listener for control.
+- **Control API reach (AC-001.14).** From a worker pod, calls to status, pause, resume and answer without a sign-in get 401. A connection to the node from outside the cluster finds no listener for control.
 - **Host command (AC-001.16).** On the CI VM, `sudo castline answer <item> <text>` for an item that waits for no answer prints control's `not_waiting` message and exits non-zero. For an escalated test unit, the answer is accepted, the next claim names the branch with `resume: true`, and the unit merges with no checkpoint task run twice.
 - **Egress record (AC-001.11).** Run one full unit with faked model calls, collect the proxy log, and fail when a destination is not on the README privacy list. The README list and the proxy ConfigMap lists must match.
 
@@ -215,6 +203,7 @@ Control runs the pinned sdlc-foundry dispatcher, configured as follows:
 - the daily budget from `castline-settings` is its budget;
 - `CPLAT_RUNS_REPO` is its run store;
 - `slots: 2` in its dispatch policy;
+- a lease of 180 minutes on every claim (`CASTLINE_LEASE_MINUTES`, default 180, within spec 265's 30 to 1440), with no renewal, above the 84-minute measured journey (A33);
 - control's admission command is its admission step.
 
 The dispatcher's GitHub access is a control-only App installation token, refreshed hourly:
@@ -228,7 +217,7 @@ Castline's own part:
 - **Edits after triage.** Control polls admitted issues every 60 seconds. On a mismatch it raises a spec 264 hold "issue edited after triage".
 - **Claim and outcome transport.** `POST /v1/slots/claim` runs the claim command. `POST /v1/claims/{claim_id}/outcome` runs the report command. Both documents pass unchanged.
 - **Unit tokens.** Control resolves the claim to its item through `cplat dispatch status --json` (`remote:` entries) and checks the admission value. It mints a token with an explicit repository list and refuses any list that names the run store, the state repo or the system repo.
-- **Status and line controls.** Status comes from `cplat dispatch status --json`, `cplat needs --json` (hold, escalation, `stuck`, `budget`, answer needs) and `cplat dispatch report --json`, with credential expiry from the workers' checks reports. Pause, drain, resume and answer are passed to the dispatcher.
+- **Status and line controls.** Status comes from `cplat dispatch status --json`, `cplat needs --json` (hold, escalation, `stuck`, `budget`, answer needs) and `cplat dispatch report --json`, with credential expiry from the workers' checks reports. Pause, resume and answer are passed to the dispatcher. Line state "paused, drained" is paused with no open claim in `cplat dispatch status --json`.
 - **Owner sign-in.** The bearer token is checked against `GET /user` and `GET /repos/{CASTLINE_SYSTEM_REPO}` (`permissions.admin`), with the answer cached for at most 60 seconds.
 
 Control never writes to the system repo, and has no Kubernetes API rights.
@@ -242,8 +231,8 @@ Per container life, each worker replica:
 2. claims through control, polling every 15 s while the answer is 204;
 3. fetches a unit token with the claim's admission value;
 4. runs spec 265's build command on the claim, with the token, the Claude credential and nothing else in its environment;
-5. refreshes the token as needed;
-6. posts the outcome;
+5. refreshes the token as needed, and ends the build itself 5 minutes before the claim's `lease_expires_at`, sending no outcome (A36);
+6. otherwise posts the outcome;
 7. wipes the worktree and exits. Kubernetes restarts the container fresh: one unit per container life (A24).
 
 The kubelet's restart backoff (10 s, doubling, reset after 10 minutes running) bounds the gap between units, which M1 accepts. The worker holds no notification channel and no run store credential: holds, escalations, `stuck` and the budget need reach the owner through the dispatcher in control (AC-001.12). The image sets `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`. The worker owns the process side of isolation; castline-gitops owns the pod and network side.
@@ -268,8 +257,8 @@ Base URL inside the namespace: `http://castline-control` (Service port 80). JSON
 
 `POST /v1/slots/claim`
 - Request: `{worker_id: str}`.
-- `200`: the claim document as the claim command printed it.
-- `204`: no claim, with header `X-Castline-Reason` set to the dispatcher's `reason` (none ready, slots full, paused, draining, budget, declined by admission).
+- `200`: the claim document as the claim command printed it, with `lease_expires_at` 180 minutes after the hand-off.
+- `204`: no claim, with header `X-Castline-Reason` set to the dispatcher's `reason` (none ready, slots full, paused, budget, declined by admission).
 
 `POST /v1/claims/{claim_id}/outcome`
 - Request: the outcome document as the build command wrote it.
@@ -289,11 +278,11 @@ Base URL inside the namespace: `http://castline-control` (Service port 80). JSON
 ### Owner calls (provider castline-control; caller `castline-ctl` in the control pod, reached through the `castline` host command of castline-gitops)
 
 `GET /v1/status`
-- `200` `{schema: 1, line_state: "running"|"paused"|"draining"|"drained", slots: [{worker_id: str|null, state: "idle"|"building", claim_id: str|null, item_id: str|null, since: str|null, lease_expires_at: str|null}], needs: [{item_id: str|null, kind: "hold"|"escalation"|"stuck"|"answer"|"budget", reason: str, since: str, waits_for_answer: bool}], budget: {daily_usd: number, used_usd: number, usage_unknown: bool, resets_at: str, reached: bool}, credentials: [{name: str, expires_at: str|null, expiry_unknown: bool}]}`.
+- `200` `{schema: 1, line_state: "running"|"paused"|"paused, drained", slots: [{worker_id: str|null, state: "idle"|"building", claim_id: str|null, item_id: str|null, since: str|null, lease_expires_at: str|null}], needs: [{item_id: str|null, kind: "hold"|"escalation"|"stuck"|"answer"|"budget", reason: str, since: str, waits_for_answer: bool}], budget: {daily_usd: number, used_usd: number, usage_unknown: bool, resets_at: str, reached: bool}, credentials: [{name: str, expires_at: str|null, expiry_unknown: bool}]}`.
 - `credentials` lists only those expiring within 14 days or with unknown expiry.
 - `castline-ctl status` prints the same as text; `--json` prints this document.
 
-`POST /v1/line/pause`, `POST /v1/line/drain`, `POST /v1/line/resume`
+`POST /v1/line/pause`, `POST /v1/line/resume`
 - No body. `200` `{line_state: str}`.
 
 `POST /v1/items/{item_id}/answer`
@@ -306,7 +295,7 @@ Base URL inside the namespace: `http://castline-control` (Service port 80). JSON
 - `200` `{passed: bool, checks: [{name: str, status: "ok"|"fail", fix: str|null}]}`.
 - `castline-ctl check` exits 0 when `passed`, else 1. It is guarded like the other owner calls.
 
-Reasons Castline relies on, in sdlc-foundry's wording (A25): `paused` (shown in status, never notified), `slot lost twice` (`stuck` need), the `budget` need, and `issue edited after triage` (spec 264 `hold`, raised by control). Other reasons pass through unchanged.
+Reasons Castline relies on, in sdlc-foundry's wording (A25): `slot lost twice` (`stuck` need), the `budget` need, and `issue edited after triage` (spec 264 `hold`, raised by control). Other reasons pass through unchanged.
 
 ### Rules
 
@@ -435,6 +424,7 @@ How `castline-ctl` and the host command treat them:
 - Every worker call to control: connect 5 s, total 10 s, except the claim call (60 s total, since it runs the claim command and the admission step) and the outcome call (120 s total, since it runs the report command).
 - Claim: every 15 s while the answer is 204. On failure, back off to at most 60 s. The worker is not ready until a claim call has been answered.
 - Token: the worker asks when fewer than 10 minutes are left. A failure is retried every 30 s. If the token expires before a fresh one arrives, the build goes on without pushes, and its outcome reports the last pushed head.
+- Lease: 180 minutes per claim, no renewal. A build still running 5 minutes before `lease_expires_at` is ended by the worker, which sends no outcome and exits. The lease then runs out with no slot building, it counts as a loss (`usage unknown` for that unit in the ledger), and the next claim resumes from the last pushed checkpoint. A second loss in a row makes the unit `stuck` "slot lost twice".
 - Outcome: retried every 30 s until accepted or until the claim's `lease_expires_at` passes; then the worker exits and the dispatcher's lease expiry applies.
 - Control restart: the dispatcher rebuilds from GitHub and the run store, and admission nonces come back from the state repo. A worker whose call fails during the restart retries as above.
 - Admission step to GitHub and the state repo: 30 s per call, retried twice. A failure declines the item for now: it stays ready and is asked again at the next claim. While the state repo or the run store is unreachable, status shows that and `castline check` fails that check.
