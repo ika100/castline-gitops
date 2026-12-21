@@ -1,5 +1,9 @@
 # castline-gitops
 
+> [!WARNING]
+> **Under construction, not ready for use.** Castline is being built in the open; nothing here works end to end yet.
+> There is **no license yet**: the code is visible but not licensed for reuse. A license follows once milestone M1 works.
+
 GitOps repo for the castline system
 
 GitOps repo for the **castline** system (platform shape `system`). See `CLAUDE.md` for layout, pin policy and commands.
