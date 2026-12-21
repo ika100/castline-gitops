@@ -1,7 +1,7 @@
 ---
 spec_id: 001-m1-one-owner-s-server
 title: 'M1: one owner''s server'
-status: draft
+status: approved
 priority: P1
 shape: system
 explored: true
@@ -129,3 +129,4 @@ As a prospective user, I want a plain list of what leaves the server and a publi
 - 2026-12-21 amended by the user: a worker ends its build 5 minutes before its lease expires and exits, the next slot resumes from the last pushed checkpoint, and reaching the lease limit counts as a loss, so no unit is built by two slots at once (AC-001.5); added A36
 - 2026-12-21 approved
 - 2026-12-21 draft: amend: lease expiry and running units finish, per sdlc-foundry spec 265
+- 2026-12-21 approved
