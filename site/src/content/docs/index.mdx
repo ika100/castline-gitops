@@ -1,0 +1,36 @@
+---
+title: Castline
+description: Castline runs sdlc-foundry on a server you own. Approved work is built, checked and delivered around the clock, and people step in only to decide.
+template: splash
+hero:
+  tagline: Castline runs sdlc-foundry on a server you own. The backlog is worked through around the clock, and people step in only to decide.
+  actions:
+    - text: Read the vision
+      link: /castline-gitops/vision/
+      icon: right-arrow
+    - text: sdlc-foundry, the engine
+      link: https://ika100.github.io/sdlc-foundry/
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+> **Status: early.** Castline is being designed and built in the open, with sdlc-foundry itself. Nothing here is ready to install yet.
+
+![Castline: people decide on the left, Castline runs the dispatcher and worker slots with a pinned sdlc-foundry release in the middle, GitHub is the record on the right](/castline-gitops/img/castline-vision.svg)
+
+<CardGrid>
+  <Card title="People decide" icon="approve-check">
+    Triage, spec approval, escalations and prod stay with people. A daily digest replaces status meetings.
+  </Card>
+  <Card title="Castline runs the line" icon="rocket">
+    A control service and isolated worker slots run the sdlc-foundry dispatcher day and night, within budgets you set.
+  </Card>
+  <Card title="GitHub keeps the record" icon="github">
+    Every requirement, decision, change and approval lands in Git. Switch Castline off and continue from a laptop.
+  </Card>
+  <Card title="Your server, your code" icon="laptop">
+    Open source on infrastructure you own. Nothing moves your code or control to a hosted service.
+  </Card>
+</CardGrid>

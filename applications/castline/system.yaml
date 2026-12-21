@@ -27,4 +27,48 @@ environments:
     policy: "off"
     # host: "{component}.example.com"
 # components: add with `/component:new`; each runs in the environments listed under its `instances`.
-components: {}
+components:
+  castline-control:
+    type: service
+    lang: python
+    repo: ika100/castline-control
+    image: ghcr.io/ika100/castline-control
+    port: 8080
+    probes:
+      liveness: /health
+      readiness: /ready
+    user: 10001
+    metrics: /metrics
+    volumes:
+      tmp: /tmp
+    env:
+      LOG_LEVEL: INFO
+    secretRefs: []
+    resources: &id001
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+    instances:
+      dev: {}
+  castline-worker:
+    type: service
+    lang: python
+    repo: ika100/castline-worker
+    image: ghcr.io/ika100/castline-worker
+    port: 8080
+    probes:
+      liveness: /health
+      readiness: /ready
+    user: 10001
+    metrics: /metrics
+    volumes:
+      tmp: /tmp
+    env:
+      LOG_LEVEL: INFO
+    secretRefs: []
+    resources: *id001
+    instances:
+      dev: {}

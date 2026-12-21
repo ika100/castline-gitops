@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 776" width="1280" height="776" role="img" aria-labelledby="t d">
+  <title id="t">Castline: sdlc-foundry on a server</title>
+  <desc id="d">People send decisions to Castline. Castline's control service starts units in isolated worker slots, each running a pinned sdlc-foundry release, across a versioned contract. Workers read ready work from GitHub and write pull requests and run records back. GitHub's GitOps repo is synced to the clusters, and alerts from the clusters come back as issues.</desc>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .bg { fill: #f2f4f6; }
+    .h1 { font-size: 34px; font-weight: 700; fill: #17202b; letter-spacing: -0.5px; }
+    .h1 .acc { fill: #b4530a; }
+    .lead { font-size: 15px; fill: #566170; }
+    .f-new { fill: #fbf3e8; stroke: #b4530a; stroke-width: 1.5; }
+    .b-new { fill: #ffffff; stroke: #b4530a; stroke-width: 1.25; }
+    .b-eng { fill: #e6eff8; stroke: #2a5d8f; stroke-width: 1.25; }
+    .f-ext { fill: #e9edf1; stroke: #cfd6de; stroke-width: 1.5; }
+    .b-ext { fill: #ffffff; stroke: #c3ccd6; stroke-width: 1.25; }
+    .dash { stroke-dasharray: 5 4; }
+    .t-head { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; letter-spacing: 1px; fill: #566170; }
+    .t-head.new { fill: #b4530a; }
+    .t-title { font-size: 14px; font-weight: 600; fill: #17202b; }
+    .t-sub { font-size: 12px; fill: #566170; }
+    .t-lab { font-size: 12px; font-weight: 500; fill: #17202b; }
+    .t-mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; fill: #17202b; }
+    .t-eng { fill: #2a5d8f; }
+    .t-new { fill: #b4530a; }
+    .t-leg { font-size: 13px; fill: #17202b; }
+    .flow { stroke: #17202b; stroke-width: 1.5; fill: none; }
+    .gate { stroke: #b4530a; stroke-width: 1.5; }
+    .contract { stroke: #2a5d8f; stroke-width: 1.5; }
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#17202b"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1280" height="776"/>
+
+  <text class="h1" x="16" y="48">Cast<tspan class="acc">line</tspan></text>
+  <text class="lead" x="16" y="76">Runs sdlc-foundry on a server. The backlog is worked through around the clock, and people step in only to decide.</text>
+
+  <g transform="translate(0,50)">
+    <!-- People -->
+    <text class="t-head" x="16" y="82">PEOPLE</text>
+    <rect class="b-ext" x="16" y="100" width="190" height="60" rx="8"/>
+    <text class="t-title" x="30" y="125">Maintainers, owners</text>
+    <text class="t-sub" x="30" y="144">triage · approve · answer</text>
+
+    <rect class="b-ext" x="16" y="185" width="190" height="60" rx="8"/>
+    <text class="t-title" x="30" y="210">Notifications</text>
+    <text class="t-sub" x="30" y="229">Slack · email · GitHub</text>
+
+    <rect class="b-ext" x="16" y="400" width="190" height="60" rx="8"/>
+    <text class="t-title" x="30" y="425">Administrator</text>
+    <text class="t-sub" x="30" y="444">release · shapes · skills</text>
+
+    <!-- Castline frame -->
+    <rect class="f-new" x="340" y="56" width="480" height="510" rx="14"/>
+    <text class="t-head new" x="360" y="82">CASTLINE · YOUR SERVER</text>
+
+    <rect class="b-new" x="360" y="100" width="210" height="60" rx="8"/>
+    <text class="t-title" x="376" y="125">Web UI</text>
+    <text class="t-sub" x="376" y="144">inbox · board · runs · cost</text>
+
+    <rect class="b-new" x="590" y="100" width="210" height="60" rx="8"/>
+    <text class="t-title" x="606" y="125">Remote MCP</text>
+    <text class="t-sub" x="606" y="144">from any Claude client</text>
+
+    <line class="flow" x1="465" y1="160" x2="465" y2="184" marker-end="url(#ah)"/>
+    <line class="flow" x1="695" y1="160" x2="695" y2="184" marker-end="url(#ah)"/>
+    <text class="t-lab" x="580" y="177" text-anchor="middle">actions</text>
+
+    <rect class="b-new" x="360" y="185" width="440" height="60" rx="8"/>
+    <text class="t-title" x="376" y="210">Control service</text>
+    <text class="t-sub" x="376" y="229">dispatcher · sign-in and roles · budget · notifications</text>
+
+    <!-- Contract -->
+    <line class="flow" x1="400" y1="245" x2="400" y2="319" marker-end="url(#ah)"/>
+    <text class="t-lab" x="409" y="263">starts units</text>
+    <line class="flow" x1="760" y1="320" x2="760" y2="246" marker-end="url(#ah)"/>
+    <text class="t-lab" x="751" y="263" text-anchor="end">events</text>
+    <line class="contract dash" x1="360" y1="283" x2="800" y2="283"/>
+    <rect class="b-eng" x="432" y="271" width="296" height="24" rx="12"/>
+    <text class="t-mono" x="580" y="287" text-anchor="middle">contract: cplat --json · events · plugins</text>
+
+    <!-- Slots -->
+    <rect class="b-new" x="360" y="320" width="136" height="220" rx="8"/>
+    <text class="t-title" x="372" y="344">Slot 1</text>
+    <text class="t-sub" x="372" y="362">container · worktree</text>
+    <text class="t-sub" x="372" y="378">own token</text>
+    <rect class="b-eng" x="370" y="392" width="116" height="136" rx="6"/>
+    <text class="t-title t-eng" x="428" y="416" text-anchor="middle">sdlc-foundry</text>
+    <text class="t-sub" x="428" y="434" text-anchor="middle">pinned release</text>
+    <text class="t-sub" x="428" y="462" text-anchor="middle">cplat · agents</text>
+    <text class="t-sub" x="428" y="480" text-anchor="middle">gates · budgets</text>
+    <text class="t-mono" x="428" y="510" text-anchor="middle">claude -p</text>
+
+    <rect class="b-new" x="512" y="320" width="136" height="220" rx="8"/>
+    <text class="t-title" x="524" y="344">Slot 2</text>
+    <text class="t-sub" x="524" y="362">container · worktree</text>
+    <text class="t-sub" x="524" y="378">own token</text>
+    <rect class="b-eng" x="522" y="392" width="116" height="136" rx="6"/>
+    <text class="t-title t-eng" x="580" y="416" text-anchor="middle">sdlc-foundry</text>
+    <text class="t-sub" x="580" y="434" text-anchor="middle">pinned release</text>
+    <text class="t-sub" x="580" y="462" text-anchor="middle">cplat · agents</text>
+    <text class="t-sub" x="580" y="480" text-anchor="middle">gates · budgets</text>
+    <text class="t-mono" x="580" y="510" text-anchor="middle">claude -p</text>
+
+    <rect class="b-new dash" x="664" y="320" width="136" height="220" rx="8"/>
+    <text class="t-title" x="676" y="344">Slot n</text>
+    <text class="t-sub" x="676" y="362">add slots</text>
+    <text class="t-sub" x="676" y="378">to add capacity</text>
+    <rect class="b-eng dash" x="674" y="392" width="116" height="136" rx="6"/>
+    <text class="t-title t-eng" x="732" y="416" text-anchor="middle">sdlc-foundry</text>
+    <text class="t-sub" x="732" y="434" text-anchor="middle">pinned release</text>
+    <text class="t-sub" x="732" y="462" text-anchor="middle">cplat · agents</text>
+    <text class="t-sub" x="732" y="480" text-anchor="middle">gates · budgets</text>
+    <text class="t-mono" x="732" y="510" text-anchor="middle">claude -p</text>
+
+    <!-- People <-> Castline -->
+    <line class="flow" x1="206" y1="130" x2="359" y2="130" marker-end="url(#ah)"/>
+    <text class="t-lab" x="273" y="122" text-anchor="middle">decisions</text>
+    <line class="flow" x1="360" y1="215" x2="207" y2="215" marker-end="url(#ah)"/>
+    <text class="t-lab" x="273" y="207" text-anchor="middle">escalations</text>
+    <text class="t-lab" x="273" y="232" text-anchor="middle">daily digest</text>
+    <line class="flow" x1="206" y1="430" x2="359" y2="430" marker-end="url(#ah)"/>
+    <text class="t-lab" x="273" y="422" text-anchor="middle">pins the release</text>
+
+    <!-- GitHub frame -->
+    <rect class="f-ext" x="960" y="56" width="260" height="465" rx="14"/>
+    <text class="t-head" x="976" y="82">GITHUB · THE RECORD</text>
+
+    <rect class="b-ext" x="976" y="100" width="228" height="46" rx="8"/>
+    <text class="t-title" x="990" y="120">Issues</text>
+    <text class="t-sub" x="990" y="137">anyone can file</text>
+
+    <line class="gate dash" x1="976" y1="160.5" x2="1204" y2="160.5"/>
+    <rect x="1000" y="151" width="180" height="19" rx="9.5" fill="#e9edf1"/>
+    <text class="t-lab t-new" x="1090" y="164.5" text-anchor="middle">triage: a maintainer decides</text>
+
+    <rect class="b-ext" x="976" y="175" width="228" height="46" rx="8"/>
+    <text class="t-title" x="990" y="195">Backlog</text>
+    <text class="t-sub" x="990" y="212">ready issues · approved specs</text>
+
+    <rect class="b-ext" x="976" y="245" width="228" height="46" rx="8"/>
+    <text class="t-title" x="990" y="265">Component repos</text>
+    <text class="t-sub" x="990" y="282">specs · code · tests · ADRs</text>
+
+    <rect class="b-ext" x="976" y="315" width="228" height="46" rx="8"/>
+    <text class="t-title" x="990" y="335">Pull requests</text>
+    <text class="t-sub" x="990" y="352">merge on green CI</text>
+
+    <rect class="b-ext" x="976" y="385" width="228" height="46" rx="8"/>
+    <text class="t-title" x="990" y="405">Run store</text>
+    <text class="t-sub" x="990" y="422">outcome · tokens · cost</text>
+
+    <rect class="b-ext" x="976" y="455" width="228" height="46" rx="8"/>
+    <text class="t-title" x="990" y="475">GitOps repo</text>
+    <text class="t-sub" x="990" y="492">system.yaml · manifests</text>
+
+    <!-- Castline <-> GitHub -->
+    <line class="flow" x1="976" y1="205" x2="801" y2="205" marker-end="url(#ah)"/>
+    <text class="t-lab" x="890" y="197" text-anchor="middle">ready work</text>
+    <line class="flow" x1="800" y1="338" x2="975" y2="338" marker-end="url(#ah)"/>
+    <text class="t-lab" x="890" y="330" text-anchor="middle">branches · PRs</text>
+    <line class="flow" x1="800" y1="408" x2="975" y2="408" marker-end="url(#ah)"/>
+    <text class="t-lab" x="890" y="400" text-anchor="middle">run records</text>
+
+    <!-- Clusters -->
+    <rect class="b-ext" x="960" y="594" width="260" height="72" rx="8"/>
+    <text class="t-title" x="976" y="618">Your clusters</text>
+    <text class="t-sub" x="976" y="637">dev → staging → prod</text>
+    <text class="t-sub" x="976" y="654">prod only by a reviewed PR</text>
+    <line class="flow" x1="1090" y1="521" x2="1090" y2="593" marker-end="url(#ah)"/>
+    <text class="t-lab" x="1100" y="561">Argo CD syncs</text>
+    <path class="flow" d="M1220,630 H1248 V123 H1206" marker-end="url(#ah)"/>
+    <text class="t-lab" x="1266" y="376" text-anchor="middle" transform="rotate(-90 1266 376)">alerts become issues</text>
+
+    <!-- Claude -->
+    <rect class="b-ext" x="340" y="610" width="480" height="56" rx="8"/>
+    <text class="t-title" x="356" y="633">Claude models</text>
+    <text class="t-sub" x="356" y="652">organisation: its own API key · one owner: their own subscription</text>
+    <line class="flow" x1="580" y1="540" x2="580" y2="609" marker-end="url(#ah)"/>
+    <text class="t-lab" x="590" y="592">model calls</text>
+  </g>
+
+  <!-- Legend -->
+  <rect class="b-new" x="16" y="738" width="14" height="14" style="fill:#fbf3e8"/>
+  <text class="t-leg" x="38" y="750">Castline: new, built in this project</text>
+  <rect class="b-eng" x="300" y="738" width="14" height="14"/>
+  <text class="t-leg" x="322" y="750">sdlc-foundry: the unchanged engine, and the contract to it</text>
+  <rect class="b-ext" x="720" y="738" width="14" height="14"/>
+  <text class="t-leg" x="742" y="750">Outside Castline: people's tools, GitHub, clusters, Claude</text>
+</svg>
