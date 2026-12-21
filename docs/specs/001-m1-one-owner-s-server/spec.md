@@ -1,7 +1,7 @@
 ---
 spec_id: 001-m1-one-owner-s-server
 title: 'M1: one owner''s server'
-status: draft
+status: approved
 priority: P1
 shape: system
 explored: true
@@ -118,3 +118,4 @@ As a prospective user, I want a plain list of what leaves the server and a publi
 - 2026-12-21 approved
 - 2026-12-21 draft: amend: align hold reasons and resume point with sdlc-foundry spec 265
 - 2026-12-21 amended by the user on sdlc-foundry spec 265 (sdlc-foundry wording only): a slot lost twice becomes the `stuck` need "slot lost twice" (AC-001.5, AC-001.12); a reached budget is the dispatcher's `budget` need, notified once, running units wait, status shows it (AC-001.8, AC-001.10, AC-001.12, AC-001.16); resume from the branch and exact commit named in the hand-off, no run-store read by slots (AC-001.16); `hold` need only for Castline-raised holds (AC-001.12); admission step and frozen text with SHA-256 named (AC-001.3, AC-001.5, AC-001.7); dependency on 265 (Problem); A16 to A19 and A23 revised into A24 to A28; added A29
+- 2026-12-21 approved
