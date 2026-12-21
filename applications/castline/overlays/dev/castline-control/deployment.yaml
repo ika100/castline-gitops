@@ -31,6 +31,15 @@ spec:
           value: INFO
         - name: PORT
           value: '8080'
+        envFrom:
+        - secretRef:
+            name: castline-settings
+        - secretRef:
+            name: castline-github-app
+        - secretRef:
+            name: castline-worker-auth
+        - secretRef:
+            name: castline-item-key
         resources:
           requests:
             cpu: 50m

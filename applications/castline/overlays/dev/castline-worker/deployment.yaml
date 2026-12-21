@@ -31,6 +31,11 @@ spec:
           value: INFO
         - name: PORT
           value: '8080'
+        envFrom:
+        - secretRef:
+            name: castline-claude
+        - secretRef:
+            name: castline-worker-auth
         resources:
           requests:
             cpu: 50m
@@ -65,6 +70,10 @@ spec:
         volumeMounts:
         - name: tmp
           mountPath: /tmp
+        - name: work
+          mountPath: /work
       volumes:
       - name: tmp
+        emptyDir: {}
+      - name: work
         emptyDir: {}

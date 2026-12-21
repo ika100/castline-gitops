@@ -1,0 +1,13 @@
+# castline-egress: hosts control may reach (port 3129), CONNECT to port 443 only. One host per line, exact match
+# (no subdomains). Must match the "Control" list in README.md (tests/static/check_privacy_list.py).
+# GitHub
+github.com
+api.github.com
+codeload.github.com
+objects.githubusercontent.com
+raw.githubusercontent.com
+release-assets.githubusercontent.com
+ghcr.io
+pkg-containers.githubusercontent.com
+# Notifications: used only when the install chose --notify slack
+hooks.slack.com

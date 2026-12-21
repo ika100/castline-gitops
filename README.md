@@ -6,6 +6,76 @@
 
 GitOps repo for the castline system
 
+## Install (one owner's server, spec 001)
+
+On a fresh systemd Linux machine (amd64 or arm64), after creating a private repo for the sdlc-foundry run store
+(`gh repo create <owner/repo> --private`) and adding it, with the line repos, to the GitHub App's installation:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ika100/castline-gitops/main/install.sh | sudo sh -s -- \
+  --daily-budget-usd 30 --claude-auth subscription --claude-credential-file ./claude-token \
+  --github-app-id <id> --github-app-key-file ./app.pem --system-repo ika100/castline-gitops \
+  --runs-repo <owner/runs> --repos <owner/a,owner/b> --notify github
+```
+
+Every setting is checked before anything is installed; there is no default budget. The installer pins k3s and Argo CD
+by version and SHA-256, writes the Secrets in the cluster (never in git), waits until control and 2 workers are ready
+and runs `castline check`. Afterwards: `sudo castline status|pause|resume|check [--json]` and
+`sudo castline answer <item> <text>` (your own `gh` sign-in, an admin of this repo). To raise the budget, run the
+install command again with a higher `--daily-budget-usd`. Threat model: [docs/threat-model.md](docs/threat-model.md).
+
+## Privacy: what leaves the server
+
+Every outbound connection of control and the workers goes through the `castline-egress` proxy, which allows only
+HTTPS (`CONNECT` to port 443) to the hosts below and logs each connection. Nothing is sent to the Castline project:
+no telemetry, no usage data, no crash reports. The worker image switches off Claude Code's non-essential traffic
+(`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`). The lists below are the proxy's allowlists
+(`applications/castline/external/castline-egress/allowlist/`); CI fails when the two differ, and the install e2e fails
+when a recorded connection goes to a host that is not listed here.
+
+### Workers
+
+- `api.anthropic.com`: model calls (Claude), with the code and issue text of the unit being built
+- `github.com`: git over HTTPS for the unit's repos
+- `api.github.com`: pull requests, checks and CI reruns of the unit's repos
+- `codeload.github.com`: source archives
+- `objects.githubusercontent.com`: release and LFS downloads
+- `raw.githubusercontent.com`: raw files (installers, plugin metadata)
+- `release-assets.githubusercontent.com`: release downloads (uv, devbox)
+- `ghcr.io`: container images
+- `pkg-containers.githubusercontent.com`: container image layers of ghcr.io
+- `pypi.org`: Python package index
+- `files.pythonhosted.org`: Python packages
+- `registry.npmjs.org`: npm packages
+- `repo1.maven.org`: Maven packages
+- `proxy.golang.org`: Go modules
+- `sum.golang.org`: Go module checksums
+- `cache.nixos.org`: Nix packages (devbox)
+- `channels.nixos.org`: Nix channels (devbox)
+- `releases.nixos.org`: Nix releases (devbox)
+- `get.jetify.com`: devbox installer
+- `releases.jetify.com`: devbox releases (expected; confirmed by the logging run)
+
+### Control
+
+- `github.com`: git over HTTPS (run store, answers on unit branches)
+- `api.github.com`: the dispatcher's GitHub calls, the frozen issue-text comments, App tokens, admin checks of the owner
+- `codeload.github.com`: source archives
+- `objects.githubusercontent.com`: release downloads
+- `raw.githubusercontent.com`: raw files
+- `release-assets.githubusercontent.com`: release downloads
+- `ghcr.io`: container images
+- `pkg-containers.githubusercontent.com`: container image layers of ghcr.io
+- `hooks.slack.com`: notifications, only when installed with `--notify slack` (the default `--notify github` uses GitHub)
+
+### Not through the proxy
+
+- The install itself downloads k3s (`github.com`, `raw.githubusercontent.com`), Argo CD (`raw.githubusercontent.com`),
+  the container images of the cluster (`docker.io`, `quay.io`, `ghcr.io`, `registry.k8s.io`) and the External Secrets
+  chart (`charts.external-secrets.io`); Argo CD reads this repo from `github.com`.
+- **Egress logging run:** pending. Before the lists are frozen, one real unit runs with the proxy in `log-only` mode;
+  every host in its log is added here and to the allowlist, or removed at its source (plan 001, "System repo PR" step 4).
+
 GitOps repo for the **castline** system (platform shape `system`). See `CLAUDE.md` for layout, pin policy and commands.
 
 ```bash

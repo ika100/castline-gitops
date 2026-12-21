@@ -1,0 +1,118 @@
+name: install-e2e
+
+# Spec 001 (plan: castline-gitops, "Tests in this repo"): the one install command on a fresh GitHub-hosted Ubuntu VM,
+# the broken installs, the egress proxy, the adversarial tests against a running worker pod, control's reach and the
+# egress record. Runs on pull requests that change install files and nightly on main. Never pull_request_target: a
+# fork's code never runs with this repo's secrets.
+#
+# PENDING until the sdlc-foundry release with specs 262-265 and the castline-control / castline-worker images exist:
+# the install runs the template images (no castline-ctl, no claim loop), so `castline check` is skipped, image-owned
+# checks report PENDING instead of FAIL, and the threat-model tests (unit tokens, claim_not_held, CODEOWNERS) and the
+# full-unit egress record are listed as pending steps. Set the repository variable CASTLINE_E2E_STRICT=true once both
+# images ship: then every pending check must pass.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - install.sh
+      - bin/**
+      - bootstrap/**
+      - operators/**
+      - applications/**
+      - tests/e2e/**
+      - tests/egress/**
+      - tests/static/test-install-validation.sh
+      - .github/workflows/install-e2e.yml
+  schedule:
+    - cron: "17 3 * * *"   # nightly on main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: install-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  STRICT: ${{ vars.CASTLINE_E2E_STRICT == 'true' && '--strict' || '' }}
+
+jobs:
+  egress-proxy:
+    name: egress proxy (Squid allowlist, both modes, mutants)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: allowlist, CONNECT 443 only, private ranges, raw IPs, JSON log, log-only mode (AC-001.6, AC-001.11)
+        run: bash tests/egress/test-proxy.sh
+      - name: each defence removed is caught
+        run: bash tests/egress/test-proxy.sh --mutants
+
+  broken-installs:
+    name: broken installs (AC-001.15, AC-001.2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: every broken setting is refused before anything is installed (as root)
+        run: sudo bash tests/static/test-install-validation.sh
+      - name: nothing was installed
+        run: |
+          if command -v k3s >/dev/null 2>&1; then echo "k3s was installed by a refused install"; exit 1; fi
+      - name: "PENDING: install check with broken pieces (run store unreachable for the App, branch protection off, ...)"
+        run: echo "::notice title=pending::castline check of broken pieces needs castline-ctl in the castline-control image (sdlc-foundry 262-265 release)"
+
+  install:
+    name: install on a fresh VM (AC-001.1) + adversarial (AC-001.6) + reach (AC-001.14) + egress record (AC-001.11)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: CI-only settings (fake credentials, written at run time, never in git)
+        run: |
+          umask 077
+          d="$RUNNER_TEMP/castline"; mkdir -p "$d"
+          printf 'ci-fake-claude-credential\n' > "$d/claude"
+          openssl genrsa -out "$d/app.pem" 2048 2>/dev/null
+          # the number of workers the rendered dev overlay asks for: 2 once the entry PR (compose/001) has merged
+          n=$(sed -n 's/^  replicas: \([0-9]*\)$/\1/p' applications/castline/overlays/dev/castline-worker/deployment.yaml)
+          echo "WORKERS=${n:-1}" >> "$GITHUB_ENV"
+          if [ "${n:-1}" != 2 ]; then
+            echo "::notice title=pending::the dev overlay runs ${n:-1} worker(s); exactly 2 comes with the entry PR compose/001-m1-one-owner-s-server"
+          fi
+      - name: the one install command (--ref of this commit)
+        run: |
+          d="$RUNNER_TEMP/castline"
+          sudo CASTLINE_EXPECT_WORKERS="$WORKERS" CASTLINE_INSTALL_SKIP_CHECK=1 sh install.sh \
+            --daily-budget-usd 5 --claude-auth api-key --claude-credential-file "$d/claude" \
+            --github-app-id 1 --github-app-key-file "$d/app.pem" --system-repo "${{ github.repository }}" \
+            --runs-repo "${{ github.repository_owner }}/castline-e2e-runs" \
+            --repos "${{ github.repository_owner }}/castline-e2e-line" --notify github \
+            --ref "${{ github.event.pull_request.head.sha || github.sha }}"
+      - name: "PENDING: castline check after install (AC-001.2)"
+        run: echo "::notice title=pending::castline check needs castline-ctl in the castline-control image and a CI GitHub App and run store"
+      - name: adversarial tests in a worker pod
+        run: sudo bash tests/e2e/adversarial.sh $STRICT
+      - name: control is not reachable from outside the cluster
+        run: sudo bash tests/e2e/control-reach.sh
+      - name: host command
+        run: sudo bash tests/e2e/host-command.sh $STRICT
+      - name: egress record (connections so far are on the README privacy list)
+        run: sudo bash tests/e2e/egress-record.sh
+      - name: each defence removed in the cluster is caught
+        run: sudo bash tests/e2e/adversarial.sh --mutants
+      - name: "PENDING: threat-model tests (AC-001.7)"
+        run: |
+          echo "::notice title=pending::unit token refused for main, .github/workflows/, other repos, the run store and the system repo; actions:write without workflows/administration; claim_not_held for the other slot's claim with no or another admission value; fresh token before expiry; CODEOWNERS on CI files. Needs castline-control, castline-worker and a CI GitHub App."
+      - name: "PENDING: full unit with faked model calls, egress record of a whole unit (AC-001.11) and answer/resume (AC-001.16)"
+        run: echo "::notice title=pending::needs the sdlc-foundry 262-265 release and both component images"
+      - name: diagnostics
+        if: failure()
+        run: |
+          sudo k3s kubectl get nodes -o wide || true
+          sudo k3s kubectl -n argocd get applications || true
+          sudo k3s kubectl -n castline-dev get all,networkpolicies,secrets || true
+          sudo k3s kubectl -n castline-dev describe pods || true
+          sudo k3s kubectl -n castline-dev logs deploy/castline-egress --tail=200 || true
