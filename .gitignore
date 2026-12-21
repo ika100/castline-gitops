@@ -11,3 +11,8 @@ __pycache__/
 .claude/scheduled_tasks.lock
 .claude/worktrees/
 .claude/settings.local.json
+
+# website (site/): installed packages and the build output
+site/node_modules/
+site/dist/
+site/.astro/
