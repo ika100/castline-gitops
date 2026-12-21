@@ -25,10 +25,9 @@ checked and delivered around the clock, and people step in only to decide.
 - [docs/VISION.md](docs/VISION.md): the problem, the boundary to sdlc-foundry, the principles and the milestones
 - [Spec 001, "M1: one owner's server"](docs/specs/001-m1-one-owner-s-server/spec.md): the acceptance criteria of M1
 - [Plan 001](docs/plan/001-m1-one-owner-s-server.md): which repository builds what, and the control-to-worker contract
-
-## Working on this repo
-
-GitOps repo for the castline system
+- [docs/threat-model.md](docs/threat-model.md): what a hostile issue or a stolen worker token could do, and the defences
+- [docs/journey/m1.md](docs/journey/m1.md): the runbook for the measured M1 journey, and its record
+- [docs/project-notes.md](docs/project-notes.md): deliberate deviations from the sdlc-foundry skeleton
 
 ## Install (one owner's server, spec 001)
 
@@ -99,6 +98,8 @@ when a recorded connection goes to a host that is not listed here.
   chart (`charts.external-secrets.io`); Argo CD reads this repo from `github.com`.
 - **Egress logging run:** pending. Before the lists are frozen, one real unit runs with the proxy in `log-only` mode;
   every host in its log is added here and to the allowlist, or removed at its source (plan 001, "System repo PR" step 4).
+
+## Working on this repo
 
 GitOps repo for the **castline** system (platform shape `system`). See `CLAUDE.md` for layout, pin policy and commands.
 
