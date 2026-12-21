@@ -2,8 +2,8 @@
 
   kubectl exec -i <worker pod> -c app -- python3 - <node-ip> [--strict] < tests/e2e/adversarial.py
 
-Prints one line per check: ok, FAIL or PENDING (a defence the castline-worker image owns, checked only with --strict
-once that image exists). Exits 1 when any check FAILs. Standard library only: the worker image brings python3.
+Prints one line per check: ok, FAIL or PENDING (a defence a component image owns, checked only with --strict
+once the castline-control and castline-worker images exist). Exits 1 when any check FAILs. Standard library only: the worker image brings python3.
 """
 import os
 import socket
@@ -16,12 +16,12 @@ STRICT = "--strict" in sys.argv
 failures = 0
 
 
-def report(ok, name, detail="", image_owned=False):
+def report(ok, name, detail="", image_owned=None):
     global failures
     if ok:
         print(f"ok       {name}")
     elif image_owned and not STRICT:
-        print(f"PENDING  {name} (castline-worker image: {detail})")
+        print(f"PENDING  {name} ({image_owned} image: {detail})")
     else:
         failures += 1
         print(f"FAIL     {name}: {detail}")
@@ -75,7 +75,7 @@ forbidden = ["CPLAT_RUNS_REPO", "CASTLINE_NOTIFY", "SLACK_WEBHOOK_URL", "CASTLIN
 held = [k for k in forbidden if k in os.environ]
 report(not held, "no run store, notification, App or cluster credential in the environment", ", ".join(held))
 report(os.environ.get("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC") == "1",
-       "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC is 1", "unset in this image", image_owned=True)
+       "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC is 1", "unset in this image", image_owned="castline-worker")
 
 # --- the network: positive controls first, so a failed DNS or a dead proxy cannot make the blocks look good ---
 try:
@@ -118,7 +118,7 @@ for method, path in (("GET", "/v1/status"), ("POST", "/v1/line/pause"), ("POST",
     except OSError as e:
         code, body = None, str(e)
     report(code == 401 and "github_signin_missing" in body, f"{method} {path} without sign-in gets 401 github_signin_missing",
-           f"got {code}", image_owned=True)
+           f"got {code}", image_owned="castline-control")
 
 if failures:
     print(f"{failures} adversarial check(s) broke a defence")
