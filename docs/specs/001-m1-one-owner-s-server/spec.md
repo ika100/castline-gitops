@@ -1,7 +1,7 @@
 ---
 spec_id: 001-m1-one-owner-s-server
 title: 'M1: one owner''s server'
-status: draft
+status: approved
 priority: P1
 shape: system
 explored: true
@@ -94,3 +94,4 @@ As a prospective user, I want a plain list of what leaves the server and a publi
 - 2026-12-21 created
 - 2026-12-21 priority P1 proposed: P1: normal bug or feature
 - 2026-12-21 amended: open questions answered; added AC-001.14 (control API access), AC-001.15 (install requires a daily budget), A15; AC-001.13 names the USD 30 journey budget
+- 2026-12-21 approved
