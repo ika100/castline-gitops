@@ -1,7 +1,7 @@
 ---
 spec_id: 001-m1-one-owner-s-server
 title: 'M1: one owner''s server'
-status: draft
+status: approved
 priority: P1
 shape: system
 explored: true
@@ -109,3 +109,4 @@ As a prospective user, I want a plain list of what leaves the server and a publi
 - 2026-12-21 draft: amend: control runs the real dispatcher with remote slots, after the plan review
 - 2026-12-21 amended after the plan review: dispatcher with remote slots instead of control's own lease (AC-001.4, AC-001.5, AC-001.7, AC-001.9); slot cost into the dispatcher's ledger and holds via spec 264 (AC-001.8, AC-001.10, AC-001.12); run store required (AC-001.2); install e2e on install PRs and nightly (AC-001.1); `answer` guarded (AC-001.14); added AC-001.16 (resume from checkpoint); A3, A5, A6, A7, A9, A11 revised into A16 to A21; added A22, A23; event stream dropped from the Problem
 - 2026-12-21 amended by the user: "paused" holds send no notification and stay visible in status (AC-001.12, AC-001.9); A22 revised
+- 2026-12-21 approved
