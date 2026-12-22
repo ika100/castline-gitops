@@ -12,11 +12,22 @@ NS=castline-dev
 kc() { k3s kubectl "$@"; }
 NODE_IP=$(kc get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
 
-worker_pod() { kc -n "$NS" get pod -l app=castline-worker --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}'; }
+# a running worker pod that is not shutting down: right after a rollout an old pod can still be Running while it stops
+worker_pod() {
+  kc -n "$NS" get pod -l app=castline-worker --field-selector=status.phase=Running \
+    -o go-template='{{range .items}}{{if not .metadata.deletionTimestamp}}{{.metadata.name}}{{"\n"}}{{end}}{{end}}' | head -n 1
+}
 run_in_worker() { kc -n "$NS" exec -i "$(worker_pod)" -c app -- python3 - "$NODE_IP" "$@" < tests/e2e/adversarial.py; }
 restart_workers() {
   kc -n "$NS" rollout restart deploy/castline-worker >/dev/null
   kc -n "$NS" rollout status deploy/castline-worker --timeout=300s >/dev/null
+  old_workers_gone
+}
+old_workers_gone() {  # wait until the old pods are gone, so no check runs in a pod that is stopping
+  for _ in $(seq 60); do
+    [ "$(kc -n "$NS" get pod -l app=castline-worker -o go-template='{{range .items}}{{if .metadata.deletionTimestamp}}x{{end}}{{end}}')" = "" ] && break
+    sleep 2
+  done
 }
 
 if [ "${1:-}" != "--mutants" ]; then
@@ -58,6 +69,7 @@ kc -n "$NS" patch deploy castline-worker --type=json -p '[
   {"op": "replace", "path": "/spec/template/spec/containers/0/securityContext/runAsNonRoot", "value": false},
   {"op": "replace", "path": "/spec/template/spec/containers/0/securityContext/runAsUser", "value": 0}]' >/dev/null
 kc -n "$NS" rollout status deploy/castline-worker --timeout=300s >/dev/null || true
+old_workers_gone
 expect_caught "runs as root" "does not run as root"
 
 argo_start
