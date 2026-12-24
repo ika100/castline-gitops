@@ -68,6 +68,9 @@ components:
       tmp: /tmp
     env:
       LOG_LEVEL: INFO
+      CASTLINE_CONTROL_URL: http://castline-control
+      HTTPS_PROXY: http://castline-egress:3128
+      NO_PROXY: castline-control,localhost,127.0.0.1
     secretRefs: []
     resources: *id001
     instances:
