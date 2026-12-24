@@ -71,4 +71,5 @@ components:
     secretRefs: []
     resources: *id001
     instances:
-      dev: {}
+      dev:
+        replicas: 2
