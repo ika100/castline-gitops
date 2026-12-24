@@ -43,6 +43,9 @@ components:
       tmp: /tmp
     env:
       LOG_LEVEL: INFO
+      CASTLINE_SYSTEM_REPO: ika100/castline-gitops
+      HTTPS_PROXY: http://castline-egress:3129
+      NO_PROXY: localhost,127.0.0.1
     secretRefs: []
     resources: &id001
       requests:
