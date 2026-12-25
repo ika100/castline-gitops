@@ -5,4 +5,4 @@ resources:
 - service.yaml
 images:
 - name: ghcr.io/ika100/castline-control
-  newTag: latest
+  newTag: sha-4c722447d7da2be52a24dbcaac297f4317e7977a
