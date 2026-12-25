@@ -47,6 +47,9 @@ components:
       LOG_LEVEL: INFO
       CASTLINE_STATE_DIR: /var/lib/castline
       XDG_CONFIG_HOME: /etc/castline/config
+      CASTLINE_SYSTEM_REPO: ika100/castline-gitops
+      HTTPS_PROXY: http://castline-egress:3129
+      NO_PROXY: localhost,127.0.0.1
     # Spec 001 (plan: castline-gitops). Written by install.sh, never in git: castline-settings (budget, line repos, run
     # store CPLAT_RUNS_REPO, notification channel), castline-github-app (App id and key: control only),
     # castline-worker-auth (the bearer shared with the workers). No service-account token: the namespace's `default`
@@ -80,12 +83,16 @@ components:
       work: /work
     env:
       LOG_LEVEL: INFO
+      CASTLINE_CONTROL_URL: http://castline-control
+      HTTPS_PROXY: http://castline-egress:3128
+      NO_PROXY: castline-control,localhost,127.0.0.1
     # Only the Claude credential and the worker bearer: no cluster, prod, run store or notification
     # credential (AC-001.6). No service-account token (see castline-control) and no Role.
     secretRefs: [castline-claude, castline-worker-auth]
     resources: *id001
     instances:
-      dev: {}
+      dev:
+        replicas: 2
   # The allowlist egress proxy and the NetworkPolicies of control, the workers and the proxy (spec 001, plan:
   # castline-gitops). Hand-written package: review it like code. Its Squid image is pinned by digest inside the package
   # (deployment.yaml), not by the overlay tag; tests/static/check_manifests.py fails when the two drift apart.
