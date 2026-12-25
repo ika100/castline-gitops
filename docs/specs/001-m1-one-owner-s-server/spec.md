@@ -1,7 +1,7 @@
 ---
 spec_id: 001-m1-one-owner-s-server
 title: 'M1: one owner''s server'
-status: approved
+status: done
 priority: P1
 shape: system
 explored: true
@@ -130,3 +130,5 @@ As a prospective user, I want a plain list of what leaves the server and a publi
 - 2026-12-21 approved
 - 2026-12-21 draft: amend: lease expiry and running units finish, per sdlc-foundry spec 265
 - 2026-12-21 approved
+- 2026-12-25 building
+- 2026-12-25 done
