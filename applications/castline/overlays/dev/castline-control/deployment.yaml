@@ -27,10 +27,14 @@ spec:
         - name: http
           containerPort: 8080
         env:
+        - name: CASTLINE_STATE_DIR
+          value: /var/lib/castline
         - name: LOG_LEVEL
           value: INFO
         - name: PORT
           value: '8080'
+        - name: XDG_CONFIG_HOME
+          value: /etc/castline/config
         envFrom:
         - secretRef:
             name: castline-settings
@@ -72,8 +76,16 @@ spec:
             - ALL
           runAsUser: 10001
         volumeMounts:
+        - name: config
+          mountPath: /etc/castline/config
+        - name: state
+          mountPath: /var/lib/castline
         - name: tmp
           mountPath: /tmp
       volumes:
+      - name: config
+        emptyDir: {}
+      - name: state
+        emptyDir: {}
       - name: tmp
         emptyDir: {}

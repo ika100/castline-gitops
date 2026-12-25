@@ -41,8 +41,12 @@ components:
     metrics: /metrics
     volumes:
       tmp: /tmp
+      state: /var/lib/castline       # the dispatcher's state dir; emptyDir, rebuilt after a restart (AC-001.5)
+      config: /etc/castline/config   # control writes sdlc-foundry/notify.yaml here at startup
     env:
       LOG_LEVEL: INFO
+      CASTLINE_STATE_DIR: /var/lib/castline
+      XDG_CONFIG_HOME: /etc/castline/config
     # Spec 001 (plan: castline-gitops). Written by install.sh, never in git: castline-settings (budget, line repos, run
     # store CPLAT_RUNS_REPO, notification channel), castline-github-app (App id and key: control only),
     # castline-worker-auth (the bearer shared with the workers). No service-account token: the namespace's `default`
