@@ -116,3 +116,5 @@ jobs:
           sudo k3s kubectl -n castline-dev get all,networkpolicies,secrets || true
           sudo k3s kubectl -n castline-dev describe pods || true
           sudo k3s kubectl -n castline-dev logs deploy/castline-egress --tail=200 || true
+          sudo k3s kubectl -n castline-dev logs deploy/castline-control --all-containers --tail=200 || true
+          sudo k3s kubectl -n castline-dev logs -l app=castline-worker --all-containers --tail=100 --prefix || true
