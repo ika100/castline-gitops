@@ -11,6 +11,8 @@ spec:
         namespace: castline-dev
       - name: castline-worker
         namespace: castline-dev
+      - name: castline-egress
+        namespace: castline-dev
   template:
     metadata:
       name: '{{name}}-dev'

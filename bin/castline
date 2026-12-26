@@ -1,0 +1,71 @@
+#!/bin/sh
+# castline: the owner's host command (spec 001, AC-001.14, AC-001.16). install.sh puts it at /usr/local/bin/castline.
+#
+#   sudo castline status [--json]       line state, slots, needs, budget, expiring credentials
+#   sudo castline pause [--json]        hand out no new unit; running units run to their end
+#   sudo castline resume [--json]       hand out ready units again
+#   sudo castline check [--json]        every failing install check with a one-line fix; exit 0 when all pass
+#   sudo castline answer <item> <text>  answer a held or escalated unit (<text> "-" reads it from stdin)
+#
+# Control's API is not exposed outside the cluster, so this runs castline-ctl inside the control pod:
+#   k3s kubectl exec -i -n castline-dev deploy/castline-control -c app -- castline-ctl <command> [--json | <item>]
+# The invoking user's GitHub token (`gh auth token`, or GH_TOKEN) and the answer text travel on stdin, never as
+# arguments: line 1 is the token, everything after it is the answer text. Control checks that the token's user is an
+# admin of the system repo (401 github_signin_missing, 403 admin_required).
+#
+# Exit codes (the contract of plan 001): 0 ok; 1 `check` found failing checks; 2 a refusal (401, 403, 404, 409: control's
+# message is printed as is) or a usage error; 3 control unavailable or an unlisted answer.
+set -eu
+
+NS="${CASTLINE_NAMESPACE:-castline-dev}"
+ANSWER_MAX=4000   # contract rule answer-text-max
+
+usage() { sed -n '3,8p' "$0" | sed 's/^# \{0,1\}//'; }
+die() { printf 'castline: %s\n' "$2" >&2; exit "$1"; }
+
+cmd="${1:-}"
+[ $# -gt 0 ] && shift
+case "$cmd" in
+  status|pause|resume|check)
+    case "$#:${1:-}" in
+      0:) set -- "$cmd" ;;
+      1:--json) set -- "$cmd" --json ;;
+      *) usage >&2; exit 2 ;;
+    esac
+    text="" ;;
+  answer)
+    [ $# -eq 2 ] || { usage >&2; exit 2; }
+    item="$1"
+    if [ "$2" = "-" ]; then text=$(cat); else text="$2"; fi
+    [ -n "$text" ] || die 2 "the answer text is empty: give the answer as the second argument"
+    [ "$(printf '%s' "$text" | wc -m)" -le "$ANSWER_MAX" ] || die 2 "the answer text is longer than $ANSWER_MAX characters"
+    set -- answer "$item" ;;
+  -h|--help|help) usage; exit 0 ;;
+  *) usage >&2; exit 2 ;;
+esac
+
+[ "$(id -u)" = 0 ] || die 2 "run it with sudo (sudo castline $cmd): the k3s kubeconfig is readable by root only"
+command -v k3s >/dev/null 2>&1 || die 3 "k3s is not installed on this machine: run install.sh first"
+
+# the invoking user's GitHub sign-in
+token="${GH_TOKEN:-}"
+if [ -z "$token" ] && command -v gh >/dev/null 2>&1; then
+  if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
+    token=$(sudo -u "$SUDO_USER" -H gh auth token 2>/dev/null || true)
+  else
+    token=$(gh auth token 2>/dev/null || true)
+  fi
+fi
+[ -n "$token" ] || die 2 "no GitHub sign-in found: run 'gh auth login' as your own user (an admin of the system repo), then 'sudo castline $cmd' again"
+
+if ! k3s kubectl -n "$NS" get deploy castline-control >/dev/null 2>&1; then
+  die 3 "control is not running in $NS: check 'sudo k3s kubectl -n $NS get pods'"
+fi
+
+rc=0
+{ printf '%s\n' "$token"; [ -z "$text" ] || printf '%s' "$text"; } \
+  | k3s kubectl exec -i -n "$NS" deploy/castline-control -c app -- castline-ctl "$@" || rc=$?
+case "$rc" in
+  0|1|2|3) exit "$rc" ;;
+  *) die 3 "control did not answer (kubectl exec exited $rc): check 'sudo k3s kubectl -n $NS get pods'" ;;
+esac
