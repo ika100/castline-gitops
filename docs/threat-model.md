@@ -20,7 +20,7 @@ One k3s machine, namespace `castline-dev`:
   NetworkPolicy lets it reach only DNS and public addresses on 443.
 
 Install-time Secrets (`install.sh`, never in git): `castline-settings` (budget, line repos, run store, notification
-channel; control only), `castline-github-app` (control only), `castline-claude` (workers only),
+channel; control only), `castline-github-app` (control only), `castline-claude` (workers and control),
 `castline-worker-auth` (control and workers), plus `castline-item-key`, generated in the cluster (control only).
 
 ## The attackers
@@ -54,7 +54,9 @@ channel; control only), `castline-github-app` (control only), `castline-claude` 
 ### The Claude credential (A4)
 
 The Claude subscription token or API key has to be inside each worker, because Claude Code calls Anthropic from
-there. Hostile text that gets code execution in a worker can read it. What limits the damage:
+there, and inside control, because the sdlc-foundry dispatcher makes its own model calls (the premise check before it
+hands out an item; decided 2026-12-26). Hostile text that gets code execution in a worker can read it; control never
+runs a unit, so there it is exposed only to whoever already runs code in control. What limits the damage:
 
 - The proxy lets it travel only to the allowlisted hosts. But `github.com` and `api.github.com` are on that list, so a
   credential can still leave through GitHub (a comment, a gist, a commit on the unit's branch). GitHub secret scanning
@@ -66,7 +68,7 @@ there. Hostile text that gets code execution in a worker can read it. What limit
 
 1. Create a new token (`claude setup-token` for a subscription) or API key (Anthropic console) and revoke the old one.
 2. Re-run the install command with `--claude-credential-file <new file>` (and the same other settings). It replaces
-   `castline-claude`; restart the workers so they read it: `sudo k3s kubectl -n castline-dev rollout restart deploy/castline-worker`.
+   `castline-claude`; restart control and the workers so they read it: `sudo k3s kubectl -n castline-dev rollout restart deploy/castline-control deploy/castline-worker`.
 3. `sudo castline check` confirms each worker's credential check.
 
 The planned later option is a model proxy in control, so no worker holds the credential at all.
@@ -79,8 +81,8 @@ units' pull requests, commit the owner's answers to unit branches, label escalat
 comment at triage, and contents write on the run store. It is the most powerful credential on the server: whoever runs
 code in control can write to every line repo (still bound by branch protection, so not to main without green CI and
 the owner's CODEOWNERS review on CI files), rewrite the frozen issue-text comments and the run records, and, with
-`castline-item-key` next to it, compute admission values. Defences: control runs no model and builds nothing; it takes no input from issue text except
-the frozen copy it hashes; it is not exposed outside the cluster; its egress reaches only GitHub (and Slack when
+`castline-item-key` next to it, compute admission values. Defences: control builds nothing and runs no unit; its only model calls are the dispatcher's own premise checks; it takes no input from issue text except
+the frozen copy it hashes; it is not exposed outside the cluster; its egress reaches only GitHub and Anthropic (and Slack when
 chosen); it has no Kubernetes API rights. Rotate the App key by generating a new key in the App's settings, re-running
 the install command with `--github-app-key-file`, then deleting the old key.
 

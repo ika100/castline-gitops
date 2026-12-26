@@ -70,7 +70,8 @@ run_checks() {   # run_checks <mode>
   if [ "$1" = enforce ]; then
     expect 200 "$(connect "$W" api.anthropic.com:443)" "worker: allowlisted api.anthropic.com:443 is tunnelled"
     expect 403 "$(connect "$W" example.com:443)" "worker: example.com is not on the list and is refused"
-    expect 403 "$(connect "$C" api.anthropic.com:443)" "control: api.anthropic.com is on the worker list only and is refused on 3129"
+    expect 200 "$(connect "$C" api.anthropic.com:443)" "control: allowlisted api.anthropic.com:443 is tunnelled (the dispatcher's own model calls)"
+    expect 403 "$(connect "$C" pypi.org:443)" "control: the worker-only host pypi.org is refused on 3129"
     expect 403 "$(connect "$W" hooks.slack.com:443)" "worker: the control-only host hooks.slack.com is refused on 3128"
     expect 403 "$(connect "$W" sub.github.com:443)" "worker: a subdomain of an allowlisted host is refused (exact match)"
   else

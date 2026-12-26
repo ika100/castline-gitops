@@ -9,5 +9,7 @@ raw.githubusercontent.com
 release-assets.githubusercontent.com
 ghcr.io
 pkg-containers.githubusercontent.com
+# Anthropic: the dispatcher's own model calls (sdlc-foundry's premise check)
+api.anthropic.com
 # Notifications: used only when the install chose --notify slack
 hooks.slack.com

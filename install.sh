@@ -281,7 +281,7 @@ apply_secret "$@"   # control only (system.yaml secretRefs)
 printf '%s' "$CLAUDE_AUTH" > "$WORK/claude-auth"
 oneline "$CLAUDE_FILE" "$WORK/claude"
 if [ "$CLAUDE_AUTH" = subscription ]; then claude_key=CLAUDE_CODE_OAUTH_TOKEN; else claude_key=ANTHROPIC_API_KEY; fi
-apply_secret castline-claude --from-file=CASTLINE_CLAUDE_AUTH="$WORK/claude-auth" --from-file="$claude_key=$WORK/claude"   # workers only
+apply_secret castline-claude --from-file=CASTLINE_CLAUDE_AUTH="$WORK/claude-auth" --from-file="$claude_key=$WORK/claude"   # workers and control (the dispatcher's own model calls)
 
 printf '%s' "$APP_ID" > "$WORK/app-id"
 apply_secret castline-github-app --from-file=CASTLINE_GITHUB_APP_ID="$WORK/app-id" \

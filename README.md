@@ -89,6 +89,7 @@ when a recorded connection goes to a host that is not listed here.
 - `release-assets.githubusercontent.com`: release downloads
 - `ghcr.io`: container images
 - `pkg-containers.githubusercontent.com`: container image layers of ghcr.io
+- `api.anthropic.com`: the dispatcher's own model calls (sdlc-foundry's premise check on an item before it is handed out)
 - `hooks.slack.com`: notifications, only when installed with `--notify slack` (the default `--notify github` uses GitHub)
 
 ### Not through the proxy

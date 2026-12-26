@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OVERLAYS = ROOT / "applications/castline/overlays/dev"
 SQUID_IMAGE = "docker.io/ubuntu/squid:7.2-26.04_stable@sha256:ce85cbfd7261f87b3679b2972e65e275cbf32676219b3bd01ba4039f1fb6fd44"
 WORKER_SECRETS = {"castline-claude", "castline-worker-auth"}
-CONTROL_SECRETS = {"castline-settings", "castline-github-app", "castline-worker-auth", "castline-item-key"}
+CONTROL_SECRETS = {"castline-settings", "castline-github-app", "castline-worker-auth", "castline-item-key", "castline-claude"}
 # credentials a worker must never hold (AC-001.6): run store, notification, App key, item key, cluster
 FORBIDDEN_WORKER_ENV = ("CPLAT_RUNS_REPO", "CASTLINE_NOTIFY", "SLACK_WEBHOOK_URL",
                         "CASTLINE_GITHUB_APP_PRIVATE_KEY", "CASTLINE_GITHUB_APP_ID", "CASTLINE_ITEM_KEY", "KUBECONFIG")
@@ -292,7 +292,7 @@ def main() -> int:
         ("control: runs as non-root, read-only", non_root("castline-control"), C,
          mut_pod("castline-control", first_container(lambda c: set_(c["securityContext"], "readOnlyRootFilesystem", False)))),
         ("control: only its own Secrets", secrets_only("castline-control", CONTROL_SECRETS), C,
-         mut_pod("castline-control", first_container(lambda c: c["envFrom"].append({"secretRef": {"name": "castline-claude"}})))),
+         mut_pod("castline-control", first_container(lambda c: c["envFrom"].append({"secretRef": {"name": "castline-unknown"}})))),
         ("control: not exposed outside the cluster (AC-001.14)", control_not_exposed, C,
          lambda d: d + [{"kind": "HTTPRoute", "metadata": {"name": "castline-control"}}]),
         ("control: castline-item-key is generated in the cluster", item_key_generated, C,

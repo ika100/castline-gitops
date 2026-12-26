@@ -52,9 +52,9 @@ components:
       NO_PROXY: localhost,127.0.0.1
     # Spec 001 (plan: castline-gitops). Written by install.sh, never in git: castline-settings (budget, line repos, run
     # store CPLAT_RUNS_REPO, notification channel), castline-github-app (App id and key: control only),
-    # castline-worker-auth (the bearer shared with the workers). No service-account token: the namespace's `default`
+    # castline-worker-auth (the bearer shared with the workers), castline-claude (the dispatcher's own model calls). No service-account token: the namespace's `default`
     # ServiceAccount has automountServiceAccountToken false (external/castline-egress), and control has no Role.
-    secretRefs: [castline-settings, castline-github-app, castline-worker-auth]
+    secretRefs: [castline-settings, castline-github-app, castline-worker-auth, castline-claude]
     secrets:
       - {name: castline-item-key, generate: [CASTLINE_ITEM_KEY]}
     resources: &id001

@@ -49,6 +49,8 @@ spec:
         - secretRef:
             name: castline-worker-auth
         - secretRef:
+            name: castline-claude
+        - secretRef:
             name: castline-item-key
         resources:
           requests:
