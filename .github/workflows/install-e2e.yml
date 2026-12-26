@@ -70,12 +70,24 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: CI-only settings (fake credentials, written at run time, never in git)
+      - name: CI-only settings (the e2e App's key and a fake Claude credential, written at run time, never in git)
+        env:
+          E2E_APP_KEY: ${{ secrets.CASTLINE_E2E_APP_KEY }}
+          E2E_APP_ID: ${{ vars.CASTLINE_E2E_APP_ID }}
         run: |
           umask 077
           d="$RUNNER_TEMP/castline"; mkdir -p "$d"
           printf 'ci-fake-claude-credential\n' > "$d/claude"
-          openssl genrsa -out "$d/app.pem" 2048 2>/dev/null
+          # the castline-e2e App (installed only on castline-e2e-line and castline-e2e-runs); without its key (a fork's
+          # PR never gets it) a random key stands in and control cannot become ready, so strict mode needs the key
+          if [ -n "$E2E_APP_KEY" ]; then
+            printf '%s\n' "$E2E_APP_KEY" > "$d/app.pem"
+            echo "APP_ID=$E2E_APP_ID" >> "$GITHUB_ENV"
+          else
+            openssl genrsa -out "$d/app.pem" 2048 2>/dev/null
+            echo "APP_ID=1" >> "$GITHUB_ENV"
+            echo "::notice title=pending::no CASTLINE_E2E_APP_KEY: control cannot clone the line repo, so it never becomes ready"
+          fi
           # the number of workers the rendered dev overlay asks for: 2 once the entry PR (compose/001) has merged
           n=$(sed -n 's/^  replicas: \([0-9]*\)$/\1/p' applications/castline/overlays/dev/castline-worker/deployment.yaml)
           echo "WORKERS=${n:-1}" >> "$GITHUB_ENV"
@@ -87,7 +99,7 @@ jobs:
           d="$RUNNER_TEMP/castline"
           sudo CASTLINE_EXPECT_WORKERS="$WORKERS" CASTLINE_INSTALL_SKIP_CHECK=1 sh install.sh \
             --daily-budget-usd 5 --claude-auth api-key --claude-credential-file "$d/claude" \
-            --github-app-id 1 --github-app-key-file "$d/app.pem" --system-repo "${{ github.repository }}" \
+            --github-app-id "$APP_ID" --github-app-key-file "$d/app.pem" --system-repo "${{ github.repository }}" \
             --runs-repo "${{ github.repository_owner }}/castline-e2e-runs" \
             --repos "${{ github.repository_owner }}/castline-e2e-line" --notify github \
             --ref "${{ github.event.pull_request.head.sha || github.sha }}"
