@@ -110,7 +110,12 @@ jobs:
       - name: control is not reachable from outside the cluster
         run: sudo bash tests/e2e/control-reach.sh
       - name: host command
-        run: sudo bash tests/e2e/host-command.sh $STRICT
+        env:
+          # A token of an admin of this repo that can read its metadata only (AC-001.14's sign-in), and an item of
+          # the e2e line repo that waits for no answer.
+          CASTLINE_E2E_OWNER_TOKEN: ${{ secrets.CASTLINE_E2E_OWNER_TOKEN }}
+          CASTLINE_E2E_IDLE_ITEM: ${{ vars.CASTLINE_E2E_IDLE_ITEM }}
+        run: sudo --preserve-env=CASTLINE_E2E_OWNER_TOKEN,CASTLINE_E2E_IDLE_ITEM bash tests/e2e/host-command.sh $STRICT
       - name: egress record (connections so far are on the README privacy list)
         run: sudo bash tests/e2e/egress-record.sh
       - name: each defence removed in the cluster is caught
