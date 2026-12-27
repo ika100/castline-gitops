@@ -122,7 +122,7 @@ The component repos pin one sdlc-foundry release that contains specs 262, 263, 2
 - **The owner creates the private run store; the installer does not.** The App cannot create repos in a user account, and the installer carries no personal credential. The install check names a missing, public or unreachable run store with the fix `gh repo create <owner/repo> --private`, then add it to the App's installation (AC-001.2).
 - **Secrets it creates:**
   - `castline-settings`: budget, repos, run store, notification channel; control only;
-  - `castline-claude`: workers only;
+  - `castline-claude`: workers and control (the dispatcher's own model calls; decided 2026-12-26);
   - `castline-github-app`: control only;
   - `castline-worker-auth`: a random bearer shared by control and the workers.
   - The entry also declares `castline-item-key` as `generate: [CASTLINE_ITEM_KEY]` on control.
@@ -142,7 +142,7 @@ The component repos pin one sdlc-foundry release that contains specs 262, 263, 2
     - GitHub: `github.com`, `api.github.com`, `codeload.github.com`, `objects.githubusercontent.com`, `raw.githubusercontent.com`, `release-assets.githubusercontent.com` (uv and devbox downloads), `ghcr.io`, `pkg-containers.githubusercontent.com` (ghcr blobs).
     - Package registries: `pypi.org`, `files.pythonhosted.org`, `registry.npmjs.org`, `repo1.maven.org`, `proxy.golang.org`, `sum.golang.org`, `cache.nixos.org`, `channels.nixos.org`, `releases.nixos.org`.
     - Devbox installer: `get.jetify.com`, plus the devbox release host that the logging run shows (expected `releases.jetify.com`).
-  - **Port 3129 (control):** the GitHub hosts above, plus the notification host of the chosen channel (`hooks.slack.com` for slack).
+  - **Port 3129 (control):** the GitHub hosts above, `api.anthropic.com` (the dispatcher's own model calls), plus the notification host of the chosen channel (`hooks.slack.com` for slack).
 - **The list is frozen by measurement.** The proxy has a `mode: log-only` ConfigMap key: CONNECT to any 443 host is allowed and every connection is logged. Before the list is frozen, one real unit (real model calls, one line repo) runs on dev with `log-only`. Every host in its log goes onto the matching port list and the README privacy list, or is removed at its source. Then `mode: enforce` is restored. Non-essential Claude Code traffic is switched off in the worker image (`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, castline-worker), not left to the block.
 
 Why this design: a NetworkPolicy matches IPs, and these hosts sit behind changing CDN addresses. FQDN policies would need Cilium instead of stock k3s. The proxy works on stock k3s, the two ports give control and the workers different lists with no pod-IP rules, and its log is the egress record AC-001.11 checks.

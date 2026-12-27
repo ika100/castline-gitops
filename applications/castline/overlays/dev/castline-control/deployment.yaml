@@ -27,6 +27,8 @@ spec:
         - name: http
           containerPort: 8080
         env:
+        - name: CASTLINE_STATE_DIR
+          value: /var/lib/castline
         - name: CASTLINE_SYSTEM_REPO
           value: ika100/castline-gitops
         - name: HTTPS_PROXY
@@ -37,6 +39,19 @@ spec:
           value: localhost,127.0.0.1
         - name: PORT
           value: '8080'
+        - name: XDG_CONFIG_HOME
+          value: /etc/castline/config
+        envFrom:
+        - secretRef:
+            name: castline-settings
+        - secretRef:
+            name: castline-github-app
+        - secretRef:
+            name: castline-worker-auth
+        - secretRef:
+            name: castline-claude
+        - secretRef:
+            name: castline-item-key
         resources:
           requests:
             cpu: 50m
@@ -69,8 +84,16 @@ spec:
             - ALL
           runAsUser: 10001
         volumeMounts:
+        - name: config
+          mountPath: /etc/castline/config
+        - name: state
+          mountPath: /var/lib/castline
         - name: tmp
           mountPath: /tmp
       volumes:
+      - name: config
+        emptyDir: {}
+      - name: state
+        emptyDir: {}
       - name: tmp
         emptyDir: {}

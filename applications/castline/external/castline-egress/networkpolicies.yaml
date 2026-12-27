@@ -1,0 +1,133 @@
+# Default-deny NetworkPolicies of spec 001 (plan: "Egress filtering", first layer). Each policy selects one workload and
+# lists both policy types, so everything it does not allow is denied for that workload. k3s enforces them with its
+# embedded kube-router controller. They select pods by their `app` label instead of the whole namespace, because the
+# platform's credentials Job (castline-item-key, an Argo CD PreSync hook) must still reach the Kubernetes API.
+#
+# Worker egress: kube-dns, castline-egress:3128 and control's pods on 8080. Worker ingress: none.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: castline-worker
+  labels:
+    app.kubernetes.io/part-of: castline
+    app.kubernetes.io/managed-by: gitops-app
+spec:
+  podSelector:
+    matchLabels:
+      app: castline-worker
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels:
+              app: castline-egress
+      ports:
+        - {protocol: TCP, port: 3128}
+    - to:
+        - podSelector:
+            matchLabels:
+              app: castline-control
+      ports:
+        - {protocol: TCP, port: 8080}
+---
+# Control egress: kube-dns and castline-egress:3129. Control ingress: only from worker pods, on 8080 (AC-001.14: control
+# has no `expose`, so nothing outside the cluster can connect).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: castline-control
+  labels:
+    app.kubernetes.io/part-of: castline
+    app.kubernetes.io/managed-by: gitops-app
+spec:
+  podSelector:
+    matchLabels:
+      app: castline-control
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: castline-worker
+      ports:
+        - {protocol: TCP, port: 8080}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels:
+              app: castline-egress
+      ports:
+        - {protocol: TCP, port: 3129}
+---
+# The proxy: 3128 only from workers, 3129 only from control; egress to kube-dns and to public addresses on 443 only.
+# Squid refuses private ranges as well; the ipBlock exceptions are the second layer for the same rule.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: castline-egress
+  labels:
+    app.kubernetes.io/part-of: castline
+    app.kubernetes.io/managed-by: gitops-app
+spec:
+  podSelector:
+    matchLabels:
+      app: castline-egress
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: castline-worker
+      ports:
+        - {protocol: TCP, port: 3128}
+    - from:
+        - podSelector:
+            matchLabels:
+              app: castline-control
+      ports:
+        - {protocol: TCP, port: 3129}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 0.0.0.0/8
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - {protocol: TCP, port: 443}

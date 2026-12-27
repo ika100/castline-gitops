@@ -1,0 +1,28 @@
+# castline-egress: hosts the workers may reach (port 3128), CONNECT to port 443 only. One host per line, exact match
+# (no subdomains). Must match the "Workers" list in README.md (tests/static/check_privacy_list.py).
+# Frozen by measurement: the egress logging run of spec 001 (plan: "The list is frozen by measurement") may add or
+# remove hosts; every change here is a change of the README privacy list too.
+# Anthropic (model calls)
+api.anthropic.com
+# GitHub
+github.com
+api.github.com
+codeload.github.com
+objects.githubusercontent.com
+raw.githubusercontent.com
+release-assets.githubusercontent.com
+ghcr.io
+pkg-containers.githubusercontent.com
+# Package registries
+pypi.org
+files.pythonhosted.org
+registry.npmjs.org
+repo1.maven.org
+proxy.golang.org
+sum.golang.org
+cache.nixos.org
+channels.nixos.org
+releases.nixos.org
+# Devbox installer (releases.jetify.com is expected; the logging run confirms it)
+get.jetify.com
+releases.jetify.com

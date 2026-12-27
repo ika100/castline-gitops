@@ -1,0 +1,29 @@
+# castline-egress (spec 001): the allowlist egress proxy, the default-deny NetworkPolicies of control, the workers and
+# the proxy, and the token-less default ServiceAccount. Registered in system.yaml as an external kustomize component;
+# render wires it into overlays/dev/castline-egress. Hand-written: review it like code.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - service.yaml
+  - networkpolicies.yaml
+  - serviceaccount.yaml
+configMapGenerator:
+  # A change of any file or of `mode` renames the ConfigMap (hash suffix), so the proxy restarts with it.
+  - name: castline-egress
+    options:
+      labels:
+        app.kubernetes.io/name: castline-egress
+        app.kubernetes.io/part-of: castline
+        app.kubernetes.io/managed-by: gitops-app
+    literals:
+      # enforce: only the allowlists below. log-only: any public host on 443, every connection logged (the egress
+      # logging run that freezes the lists; PR chore/001-egress-log-only, then back to enforce).
+      - mode=enforce
+    files:
+      - entrypoint.sh
+      - squid/common.conf
+      - squid/enforce.conf
+      - squid/log-only.conf
+      - allowlist/worker.txt
+      - allowlist/control.txt

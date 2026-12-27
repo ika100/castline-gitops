@@ -1,0 +1,101 @@
+# castline-egress: the allowlist egress proxy of spec 001 (plan: "Egress filtering"). Hand-written: review it like code.
+# The image is pinned by digest here; the overlay's `images` entry (ubuntu/squid) does not match this name on purpose,
+# so the overlay tag never replaces the digest. Upgrade: change tag and digest together (docker buildx imagetools inspect).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: castline-egress
+  labels:
+    app: castline-egress
+    app.kubernetes.io/name: castline-egress
+    app.kubernetes.io/part-of: castline
+    app.kubernetes.io/managed-by: gitops-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: castline-egress
+  template:
+    metadata:
+      labels:
+        app: castline-egress
+        app.kubernetes.io/name: castline-egress
+        app.kubernetes.io/part-of: castline
+        app.kubernetes.io/managed-by: gitops-app
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 584792
+        runAsGroup: 584792
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: squid
+          image: "docker.io/ubuntu/squid:7.2-26.04_stable@sha256:ce85cbfd7261f87b3679b2972e65e275cbf32676219b3bd01ba4039f1fb6fd44"
+          command: ["/bin/sh", "/etc/castline-egress/entrypoint.sh"]
+          env:
+            - name: CASTLINE_EGRESS_MODE
+              valueFrom:
+                configMapKeyRef:
+                  name: castline-egress
+                  key: mode
+          ports:
+            - name: worker
+              containerPort: 3128
+            - name: control
+              containerPort: 3129
+          readinessProbe:
+            tcpSocket:
+              port: worker
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: worker
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 584792
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/castline-egress
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+            - name: spool
+              mountPath: /var/spool/squid
+            - name: log
+              mountPath: /var/log/squid
+            - name: run
+              mountPath: /run
+      volumes:
+        - name: config
+          configMap:
+            name: castline-egress
+            items:
+              - {key: entrypoint.sh, path: entrypoint.sh}
+              - {key: common.conf, path: squid/common.conf}
+              - {key: enforce.conf, path: squid/enforce.conf}
+              - {key: log-only.conf, path: squid/log-only.conf}
+              - {key: worker.txt, path: allowlist/worker.txt}
+              - {key: control.txt, path: allowlist/control.txt}
+        - name: tmp
+          emptyDir: {}
+        - name: spool
+          emptyDir: {}
+        - name: log
+          emptyDir: {}
+        - name: run
+          emptyDir: {}
