@@ -363,4 +363,14 @@ if [ "$SKIP_CHECK" = 1 ]; then
   exit 0
 fi
 say "running castline check"
-exec /usr/local/bin/castline check
+# right after the pods are ready a worker may not have reported its checks yet: a failing check is asked again
+# twice, 20 seconds apart, and only the last answer is shown and counts
+tries=0
+while :; do
+  tries=$((tries + 1)); rc=0
+  out=$(/usr/local/bin/castline check 2>&1) || rc=$?
+  if [ "$rc" != 1 ] || [ "$tries" -ge 3 ]; then break; fi
+  sleep 20
+done
+printf '%s\n' "$out"
+exit "$rc"
