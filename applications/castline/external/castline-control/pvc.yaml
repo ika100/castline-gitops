@@ -1,0 +1,17 @@
+# The dispatcher's state of castline-control (claims, leases, ledger, pause, holds, events). No storageClassName:
+# the cluster's default class (k3s: local-path, on the node's disk). Argo CD never prunes it on its own.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: castline-control-state
+  labels:
+    app: castline-control
+    app.kubernetes.io/name: castline-control
+    app.kubernetes.io/part-of: castline
+    app.kubernetes.io/managed-by: gitops-app
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

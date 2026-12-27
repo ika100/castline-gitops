@@ -137,11 +137,33 @@ def control_not_exposed(docs: Docs) -> list[str]:
     return bad
 
 
-def item_key_generated(docs: Docs) -> list[str]:
-    cm = find(docs, "ConfigMap", "castline-control-credentials")
-    if not cm or "CASTLINE_ITEM_KEY" not in cm["data"].get("plan.json", ""):
-        return ["castline-control: castline-item-key (CASTLINE_ITEM_KEY) is not generated"]
+def item_key_written(docs: Docs) -> list[str]:
+    """install.sh writes castline-item-key (CASTLINE_ITEM_KEY) once from random bytes and keeps it on a re-run."""
+    script = find(docs, "InstallScript")
+    text = script["text"] if script else ""
+    if "apply_secret castline-item-key --from-file=CASTLINE_ITEM_KEY=" not in text \
+            or 'get secret castline-item-key' not in text or "/dev/urandom" not in text:
+        return ["install.sh: castline-item-key (CASTLINE_ITEM_KEY) is not written once from random bytes"]
     return []
+
+
+def control_state_persists(docs: Docs) -> list[str]:
+    """The dispatcher's state dir is on a PersistentVolumeClaim, so a replaced control pod keeps it (AC-001.5, AC-001.10)."""
+    dep = find(docs, "Deployment", "castline-control")
+    if not dep:
+        return ["castline-control: no Deployment"]
+    p = dep["spec"]["template"]["spec"]
+    mounts = {m["mountPath"]: m["name"] for c in p["containers"] for m in c.get("volumeMounts", [])}
+    vol = next((v for v in p.get("volumes", []) if v["name"] == mounts.get("/var/lib/castline")), None)
+    claim = (vol or {}).get("persistentVolumeClaim", {}).get("claimName")
+    bad = []
+    if not claim or not find(docs, "PersistentVolumeClaim", claim):
+        bad.append("castline-control: /var/lib/castline is not on a PersistentVolumeClaim of the package")
+    if dep["spec"].get("strategy", {}).get("type") != "Recreate":
+        bad.append("castline-control: strategy is not Recreate (two pods would share the ReadWriteOnce state)")
+    if p.get("securityContext", {}).get("fsGroup") != 10001:
+        bad.append("castline-control: fsGroup is not 10001 (uid 10001 cannot write its state)")
+    return bad
 
 
 def policy(docs: Docs, name: str) -> dict:
@@ -272,6 +294,7 @@ def add_egress(np: dict, port: int) -> None:
 
 def main() -> int:
     worker, control, egress = build("castline-worker"), build("castline-control"), build("castline-egress")
+    control = control + [{"kind": "InstallScript", "metadata": {"name": "install.sh"}, "text": (ROOT / "install.sh").read_text()}]
     # the default ServiceAccount and the NetworkPolicies live in the egress package but apply to the whole namespace
     ns = egress
     W = lambda: worker + ns    # noqa: E731
@@ -295,8 +318,11 @@ def main() -> int:
          mut_pod("castline-control", first_container(lambda c: c["envFrom"].append({"secretRef": {"name": "castline-unknown"}})))),
         ("control: not exposed outside the cluster (AC-001.14)", control_not_exposed, C,
          lambda d: d + [{"kind": "HTTPRoute", "metadata": {"name": "castline-control"}}]),
-        ("control: castline-item-key is generated in the cluster", item_key_generated, C,
-         mut_doc("ConfigMap", "castline-control-credentials", lambda cm: set_(cm["data"], "plan.json", "{}"))),
+        ("control: install.sh writes castline-item-key once", item_key_written, C,
+         mut_doc("InstallScript", "install.sh", lambda d: set_(d, "text", d["text"].replace("castline-item-key", "x")))),
+        ("control: dispatcher state on a PersistentVolumeClaim, Recreate, fsGroup 10001", control_state_persists, C,
+         mut_pod("castline-control", lambda p: [v.update({"emptyDir": {}}) or v.pop("persistentVolumeClaim")
+                                                for v in p["volumes"] if "persistentVolumeClaim" in v])),
         ("worker NetworkPolicy: default deny", default_deny("castline-worker", "castline-worker"), W,
          mut_doc("NetworkPolicy", "castline-worker", lambda np: set_(np["spec"], "policyTypes", ["Ingress"]))),
         ("worker NetworkPolicy: egress only to kube-dns, proxy 3128, control 8080", worker_egress, W,

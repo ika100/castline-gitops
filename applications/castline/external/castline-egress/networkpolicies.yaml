@@ -1,7 +1,7 @@
 # Default-deny NetworkPolicies of spec 001 (plan: "Egress filtering", first layer). Each policy selects one workload and
 # lists both policy types, so everything it does not allow is denied for that workload. k3s enforces them with its
-# embedded kube-router controller. They select pods by their `app` label instead of the whole namespace, because the
-# platform's credentials Job (castline-item-key, an Argo CD PreSync hook) must still reach the Kubernetes API.
+# embedded kube-router controller. They select pods by their `app` label instead of the whole namespace, so a pod
+# without one (a platform Job) is not cut off from the Kubernetes API.
 #
 # Worker egress: kube-dns, castline-egress:3128 and control's pods on 8080. Worker ingress: none.
 apiVersion: networking.k8s.io/v1

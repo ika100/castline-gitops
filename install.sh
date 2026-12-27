@@ -293,6 +293,13 @@ else
   od -An -N32 -tx1 /dev/urandom | tr -d ' \n' > "$WORK/worker-auth"
   apply_secret castline-worker-auth --from-file=CASTLINE_WORKER_AUTH="$WORK/worker-auth"   # control and the workers
 fi
+if kc -n "$NS" get secret castline-item-key >/dev/null 2>&1; then
+  say "keeping the existing item key (castline-item-key)"
+else
+  # the key of control's admission values (HMAC of the claim id): random once, never rewritten, control only
+  od -An -N32 -tx1 /dev/urandom | tr -d ' \n' > "$WORK/item-key"
+  apply_secret castline-item-key --from-file=CASTLINE_ITEM_KEY="$WORK/item-key"
+fi
 
 # Argo CD -> the system repo. Without --ref (or --ref main) the root Application follows main; with another ref the
 # ApplicationSets of that ref are applied directly, pinned to it (a test install that does not follow main).
@@ -303,7 +310,7 @@ if [ "$code" = 200 ]; then
   say "applying the cluster operators (operators/root.yaml)"
   if [ "$REF" = main ]; then retarget "$WORK/operators-root.yaml"; else
     retarget "$WORK/operators-root.yaml" | sed "s#targetRevision: main#targetRevision: ${REF}#"; fi | kc apply -n argocd -f - >/dev/null
-  # the generated castline-item-key needs the External Secrets CRDs before control syncs (scripts/bootstrap.sh)
+  # the cluster operators of the system repo (External Secrets, platform 5.x); wait for its CRDs as scripts/bootstrap.sh does
   i=0
   until kc get crd clustersecretstores.external-secrets.io >/dev/null 2>&1; do
     i=$((i + 1)); [ "$i" -le 200 ] || fail "the External Secrets CRDs did not appear within 10 minutes" "check: sudo k3s kubectl -n argocd get applications"
