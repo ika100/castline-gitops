@@ -37,6 +37,11 @@ Deliberate deviations from the skeleton and guidance for spec 001 (M1), loaded b
   devbox.json), the README privacy list against the proxy allowlists, the pod and network defences with a mutant per
   check, and install.sh's validation.
 - `devbox run egress-proxy-test [-- --mutants]` runs the Squid behaviour test locally (needs Docker).
+- **Fake model (test-only, owner's decision 2026-12-27):** castline-worker ships a fake `claude` at
+  `/app/fake-model`, off PATH. `CASTLINE_FAKE_MODEL=1` puts it first on the build command's PATH only when
+  `CASTLINE_FAKE_MODEL_ACK` equals the claim's repo; the worker warns `fake_model_on`. Only `tests/e2e/fake-unit.sh`
+  sets both, with `kubectl set env` on the e2e VM's worker Deployment while Argo CD's controller is stopped; never put
+  them in `system.yaml` or an overlay. The step runs only with the repository variable `CASTLINE_E2E_UNIT=true`.
 - `install-e2e.yml`: the install on a fresh VM, adversarial tests and their cluster mutants. Image-owned checks report
   PENDING until the castline-control and castline-worker images exist; then set the repository variable
   `CASTLINE_E2E_STRICT=true`.
