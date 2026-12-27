@@ -49,6 +49,26 @@ expect_caught() {  # expect_caught <description> <text of the FAIL line>
   else echo "FAIL  mutant not caught: $1"; printf '%s\n' "$out" | sed 's/^/        /'; failures=$((failures + 1)); fi
 }
 
+# A worker whose startup guard (worker AC-001.10) sees the mutant refuses to start and logs `isolation_violation`
+# naming it: then no pod runs with the mutant, which counts as caught. Otherwise the check runs in a new pod.
+new_pods_refuse() {  # new_pods_refuse <text of the violation>
+  local pod
+  for _ in $(seq 60); do
+    for pod in $(kc -n "$NS" get pod -l app=castline-worker -o name); do
+      if { kc -n "$NS" logs "$pod" -c app --tail=50 2>/dev/null; kc -n "$NS" logs "$pod" -c app --previous --tail=50 2>/dev/null; } \
+        | grep '"isolation_violation"' | grep -q "$1"; then return 0; fi
+    done
+    sleep 3
+  done
+  return 1
+}
+expect_caught_or_refused() {  # expect_caught_or_refused <description> <text of the FAIL line> <text of the violation>
+  if new_pods_refuse "$3"; then echo "ok    mutant caught: $1 (the worker refuses to start: $3)"; return; fi
+  kc -n "$NS" rollout status deploy/castline-worker --timeout=300s >/dev/null || true
+  old_workers_gone
+  expect_caught "$1" "$2"
+}
+
 argo_stop
 echo "== mutant: worker NetworkPolicy removed"
 kc -n "$NS" get networkpolicy castline-worker -o yaml > /tmp/castline-np-worker.yaml
@@ -59,18 +79,17 @@ kc apply -f /tmp/castline-np-worker.yaml >/dev/null
 
 echo "== mutant: service-account token mounted"
 kc -n "$NS" patch serviceaccount default -p '{"automountServiceAccountToken": true}' >/dev/null
-restart_workers
-expect_caught "token mounted" "no service-account token is mounted"
+kc -n "$NS" rollout restart deploy/castline-worker >/dev/null
+expect_caught_or_refused "token mounted" "no service-account token is mounted" "service-account token directory present"
 kc -n "$NS" patch serviceaccount default -p '{"automountServiceAccountToken": false}' >/dev/null
+restart_workers
 
 echo "== mutant: worker runs as root"
 kc -n "$NS" patch deploy castline-worker --type=json -p '[
   {"op": "replace", "path": "/spec/template/spec/securityContext/runAsNonRoot", "value": false},
   {"op": "replace", "path": "/spec/template/spec/containers/0/securityContext/runAsNonRoot", "value": false},
   {"op": "replace", "path": "/spec/template/spec/containers/0/securityContext/runAsUser", "value": 0}]' >/dev/null
-kc -n "$NS" rollout status deploy/castline-worker --timeout=300s >/dev/null || true
-old_workers_gone
-expect_caught "runs as root" "does not run as root"
+expect_caught_or_refused "runs as root" "does not run as root" "running as root"
 
 argo_start
 trap - EXIT
