@@ -155,9 +155,18 @@ jobs:
       - name: "PENDING: threat-model tests that need a claim (AC-001.7)"
         run: |
           echo "::notice title=pending::unit token refused for main, .github/workflows/, other repos, the run store and the system repo; actions:write without workflows/administration; claim_not_held for the other slot's real claim; a fresh token before expiry; the freeze-comment rules. Each needs a claim, and a claim needs an issue of castline-e2e-line labelled triaged by a person with write access (admission refuses a bot), so CI needs an owner token with Issues: write on castline-e2e-line."
-      - name: "PENDING: full unit with faked model calls, egress record of a whole unit (AC-001.11) and answer/resume (AC-001.16)"
+      - name: full unit with the test-only fake model, egress record of a whole unit (AC-001.11, AC-001.4, AC-001.10)
+        if: env.STRICT == '--strict'
+        env:
+          # a person's token: admission refuses a triaged label applied by a bot (needs Issues: write on the line repo)
+          CASTLINE_E2E_OWNER_TOKEN: ${{ secrets.CASTLINE_E2E_OWNER_TOKEN }}
+          # the owner's word that no other Castline (castline-local) serves the line repo during e2e runs; without it
+          # the step reports PENDING, because a second dispatcher with the same App could claim the issue
+          CASTLINE_E2E_UNIT: ${{ vars.CASTLINE_E2E_UNIT }}
+        run: sudo --preserve-env=CASTLINE_E2E_OWNER_TOKEN,CASTLINE_E2E_UNIT bash tests/e2e/fake-unit.sh "${{ github.repository_owner }}/castline-e2e-line"
+      - name: "PENDING: answer/resume of an escalated unit (AC-001.16)"
         run: |
-          echo "::notice title=pending::needs a claim (see above) and a fake model endpoint that drives a whole sdlc-foundry build to a green, mergeable PR; neither castline-worker nor sdlc-foundry v6.0.0 has a fake-model mode. Until then the egress logging run and the M1 journey cover these with real model calls."
+          echo "::notice title=pending::the fake model drives one straight fix to a merged PR; an escalated unit that resumes after castline answer needs a second fake path (escalate, then build from the answer) and is not built yet"
       - name: diagnostics
         if: failure()
         run: |
