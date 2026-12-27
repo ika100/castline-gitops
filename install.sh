@@ -344,6 +344,13 @@ while :; do
   if [ "${c:-0}" -ge 1 ] && [ "${w:-0}" -ge "$EXPECT_WORKERS" ]; then break; fi
   if [ "$waited" -ge "$READY_TIMEOUT_S" ]; then
     kc -n "$NS" get pods >&2 || true
+    # control answers castline check while it is not ready (a broken piece is often why): show every failing check
+    # with its fix before giving up (AC-001.2)
+    if [ "$SKIP_CHECK" != 1 ] && [ "$(kc -n "$NS" get pod -l app=castline-control \
+         -o jsonpath='{.items[0].status.containerStatuses[0].started}' 2>/dev/null || true)" = true ]; then
+      say "running castline check to show what is missing"
+      /usr/local/bin/castline check >&2 || true
+    fi
     fail "control (${c:-0}/1 ready) and the workers (${w:-0}/$EXPECT_WORKERS ready) did not become ready in time" \
       "check: sudo k3s kubectl -n $NS get pods, then sudo k3s kubectl -n argocd get applications"
   fi
@@ -356,4 +363,14 @@ if [ "$SKIP_CHECK" = 1 ]; then
   exit 0
 fi
 say "running castline check"
-exec /usr/local/bin/castline check
+# right after the pods are ready a worker may not have reported its checks yet: a failing check is asked again
+# twice, 20 seconds apart, and only the last answer is shown and counts
+tries=0
+while :; do
+  tries=$((tries + 1)); rc=0
+  out=$(/usr/local/bin/castline check 2>&1) || rc=$?
+  if [ "$rc" != 1 ] || [ "$tries" -ge 3 ]; then break; fi
+  sleep 20
+done
+printf '%s\n' "$out"
+exit "$rc"
