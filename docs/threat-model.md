@@ -9,8 +9,9 @@ sdlc-foundry release with specs 262 to 265 and the castline-control and castline
 One k3s machine, namespace `castline-dev`:
 
 - **control** (castline-control): the sdlc-foundry dispatcher and Castline's guard around it. It holds the GitHub App
-  key, the run store setting, the admission key and the notification channel; it keeps no state of its own and
-  rebuilds after a restart from GitHub (including the frozen issue-text comments) and the run store. ClusterIP only; its NetworkPolicy lets in
+  key, the run store setting, the admission key and the notification channel. The dispatcher's own state (claims,
+  leases, today's cost ledger, pause, holds) sits on control's PersistentVolumeClaim, so a replaced control pod keeps
+  it; issue text comes again from the frozen issue-text comments on GitHub, run records from the run store. ClusterIP only; its NetworkPolicy lets in
   only worker pods on 8080 and lets out only DNS and the proxy's port 3129.
 - **2 workers** (castline-worker): each builds one claimed unit per container life with Claude Code. They hold only
   the Claude credential, the worker bearer and, while building, one unit token. Their NetworkPolicy lets out only DNS,
@@ -21,7 +22,7 @@ One k3s machine, namespace `castline-dev`:
 
 Install-time Secrets (`install.sh`, never in git): `castline-settings` (budget, line repos, run store, notification
 channel; control only), `castline-github-app` (control only), `castline-claude` (workers and control),
-`castline-worker-auth` (control and workers), plus `castline-item-key`, generated in the cluster (control only).
+`castline-worker-auth` (control and workers), plus `castline-item-key`, written once by install.sh from random bytes and kept on a re-run (control only).
 
 ## The attackers
 

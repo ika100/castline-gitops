@@ -1,0 +1,8 @@
+# castline-control (spec 001): registered in system.yaml as an external kustomize component, because the generator
+# renders only emptyDir volumes for a service and control's state needs a persistent one. Hand-written: review it like code.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - service.yaml
+  - pvc.yaml

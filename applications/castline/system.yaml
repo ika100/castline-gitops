@@ -28,42 +28,19 @@ environments:
     # host: "{component}.example.com"
 # components: add with `/component:new`; each runs in the environments listed under its `instances`.
 components:
+  # Hand-written package (spec 001), because the generator renders only emptyDir volumes for a service: control's
+  # dispatcher state (/var/lib/castline) lives on a PersistentVolumeClaim so a replaced pod keeps claims, leases, the
+  # cost ledger, pause and holds (owner's decision 2026-12-27; AC-001.5, AC-001.10). The package keeps what the generator
+  # rendered before: port 8080, probes, uid 10001, read-only root, env, and the Secrets install.sh writes
+  # (castline-settings, castline-github-app, castline-worker-auth, castline-claude, castline-item-key). No
+  # service-account token (the namespace's default ServiceAccount, external/castline-egress) and no Role.
   castline-control:
     type: service
     lang: python
     repo: ika100/castline-control
     image: ghcr.io/ika100/castline-control
-    port: 8080
-    probes:
-      liveness: /health
-      readiness: /ready
-    user: 10001
-    metrics: /metrics
-    volumes:
-      tmp: /tmp
-      state: /var/lib/castline       # the dispatcher's state dir; emptyDir, rebuilt after a restart (AC-001.5)
-      config: /etc/castline/config   # control writes sdlc-foundry/notify.yaml here at startup
-    env:
-      LOG_LEVEL: INFO
-      CASTLINE_STATE_DIR: /var/lib/castline
-      XDG_CONFIG_HOME: /etc/castline/config
-      CASTLINE_SYSTEM_REPO: ika100/castline-gitops
-      HTTPS_PROXY: http://castline-egress:3129
-      NO_PROXY: localhost,127.0.0.1
-    # Spec 001 (plan: castline-gitops). Written by install.sh, never in git: castline-settings (budget, line repos, run
-    # store CPLAT_RUNS_REPO, notification channel), castline-github-app (App id and key: control only),
-    # castline-worker-auth (the bearer shared with the workers), castline-claude (the dispatcher's own model calls). No service-account token: the namespace's `default`
-    # ServiceAccount has automountServiceAccountToken false (external/castline-egress), and control has no Role.
-    secretRefs: [castline-settings, castline-github-app, castline-worker-auth, castline-claude]
-    secrets:
-      - {name: castline-item-key, generate: [CASTLINE_ITEM_KEY]}
-    resources: &id001
-      requests:
-        cpu: 50m
-        memory: 128Mi
-      limits:
-        cpu: 500m
-        memory: 512Mi
+    external:
+      kustomize: external/castline-control
     instances:
       dev: {}
   castline-worker:
@@ -89,7 +66,13 @@ components:
     # Only the Claude credential and the worker bearer: no cluster, prod, run store or notification
     # credential (AC-001.6). No service-account token (see castline-control) and no Role.
     secretRefs: [castline-claude, castline-worker-auth]
-    resources: *id001
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
     instances:
       dev:
         replicas: 2
