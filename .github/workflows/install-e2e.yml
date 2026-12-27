@@ -5,11 +5,9 @@ name: install-e2e
 # egress record. Runs on pull requests that change install files and nightly on main. Never pull_request_target: a
 # fork's code never runs with this repo's secrets.
 #
-# PENDING until the sdlc-foundry release with specs 262-265 and the castline-control / castline-worker images exist:
-# the install runs the template images (no castline-ctl, no claim loop), so `castline check` is skipped, image-owned
-# checks report PENDING instead of FAIL, and the threat-model tests (unit tokens, claim_not_held, CODEOWNERS) and the
-# full-unit egress record are listed as pending steps. Set the repository variable CASTLINE_E2E_STRICT=true once both
-# images ship: then every pending check must pass.
+# Strict mode (repository variable CASTLINE_E2E_STRICT=true) runs every check against the real castline-control and
+# castline-worker images with the castline-e2e GitHub App. Steps still named PENDING need what CI does not have yet;
+# their notice says what.
 
 on:
   pull_request:
@@ -142,11 +140,14 @@ jobs:
       - name: claim calls for a claim the slot does not hold get 403 claim_not_held (AC-001.7)
         if: env.STRICT == '--strict'
         run: sudo bash tests/e2e/claim-not-held.sh
+      - name: the line repo's main is protected and CODEOWNERS gives the CI files to the owner (AC-001.7)
+        run: bash tests/e2e/line-repo-guards.sh "${{ github.repository_owner }}/castline-e2e-line" "${{ github.repository_owner }}"
       - name: "PENDING: threat-model tests that need a claim (AC-001.7)"
         run: |
-          echo "::notice title=pending::unit token refused for main, .github/workflows/, other repos, the run store and the system repo; actions:write without workflows/administration; claim_not_held for the other slot's claim with no or another admission value; fresh token before expiry; CODEOWNERS on CI files. Needs castline-control, castline-worker and a CI GitHub App."
+          echo "::notice title=pending::unit token refused for main, .github/workflows/, other repos, the run store and the system repo; actions:write without workflows/administration; claim_not_held for the other slot's real claim; a fresh token before expiry; the freeze-comment rules. Each needs a claim, and a claim needs an issue of castline-e2e-line labelled triaged by a person with write access (admission refuses a bot), so CI needs an owner token with Issues: write on castline-e2e-line."
       - name: "PENDING: full unit with faked model calls, egress record of a whole unit (AC-001.11) and answer/resume (AC-001.16)"
-        run: echo "::notice title=pending::needs the sdlc-foundry 262-265 release and both component images"
+        run: |
+          echo "::notice title=pending::needs a claim (see above) and a fake model endpoint that drives a whole sdlc-foundry build to a green, mergeable PR; neither castline-worker nor sdlc-foundry v6.0.0 has a fake-model mode. Until then the egress logging run and the M1 journey cover these with real model calls."
       - name: diagnostics
         if: failure()
         run: |
