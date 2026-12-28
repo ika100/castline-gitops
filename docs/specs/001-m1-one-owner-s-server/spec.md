@@ -1,7 +1,7 @@
 ---
 spec_id: 001-m1-one-owner-s-server
 title: 'M1: one owner''s server'
-status: draft
+status: approved
 priority: P1
 shape: system
 explored: true
@@ -154,3 +154,4 @@ As a prospective user, I want a plain list of what leaves the server and a publi
 - 2026-12-27 done: unverified: product shipped by /system:ship
 - 2026-12-28 draft: amend: budget mode by auth mode (plan for subscriptions, USD for API keys)
 - 2026-12-28 amended by the owner: the usage limit follows the Claude auth mode, plan limits on a subscription and the daily USD budget on an API key; withdrew AC-001.2, AC-001.8, AC-001.10, AC-001.13, AC-001.15; added AC-001.17 (API-key budget), AC-001.18 (plan stops), AC-001.19 (usage-limit hold), AC-001.20 (plan readings), AC-001.21 (status), AC-001.22 (install check), AC-001.23 (install budget by auth mode), AC-001.24 (journey); AC-001.12 names the API-key budget; A34 revised into A37; added A38 to A43; USD cap on subscriptions a non-goal
+- 2026-12-28 approved
