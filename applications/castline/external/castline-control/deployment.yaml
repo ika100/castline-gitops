@@ -65,7 +65,8 @@ spec:
             cpu: 50m
             memory: 128Mi
           limits:
-            cpu: 500m
+            # every owner call and claim starts cplat processes; 500m throttled them past castline-ctl's 10 s limit
+            cpu: "2"
             memory: 512Mi
         startupProbe:
           httpGet:
