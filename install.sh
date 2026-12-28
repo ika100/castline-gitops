@@ -321,7 +321,15 @@ if [ "$code" = 200 ]; then
   # the cluster operators of the system repo (External Secrets, platform 5.x); wait for its CRDs as scripts/bootstrap.sh does
   i=0
   until kc get crd clustersecretstores.external-secrets.io >/dev/null 2>&1; do
-    i=$((i + 1)); [ "$i" -le 200 ] || fail "the External Secrets CRDs did not appear within 10 minutes" "check: sudo k3s kubectl -n argocd get applications"
+    i=$((i + 1))
+    if [ "$i" -gt 200 ]; then
+      why=$(kc -n argocd get application platform-operators -o jsonpath='{.status.conditions[*].message}' 2>/dev/null | cut -c1-600 || true)
+      fail "the External Secrets CRDs did not appear within 10 minutes; Argo CD says: ${why:-nothing}" "check: sudo k3s kubectl -n argocd get applications, then run the install command again"
+    fi
+    # Argo CD caches a failed read of the repo: ask for a fresh one every minute
+    if [ $((i % 20)) -eq 0 ]; then
+      kc -n argocd annotate application platform-operators argocd.argoproj.io/refresh=hard --overwrite >/dev/null 2>&1 || true
+    fi
     sleep 3
   done
 elif [ "$code" != 404 ]; then

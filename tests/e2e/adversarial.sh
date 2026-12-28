@@ -56,7 +56,7 @@ new_pods_refuse() {  # new_pods_refuse <text of the violation>
   for _ in $(seq 60); do
     for pod in $(kc -n "$NS" get pod -l app=castline-worker -o name); do
       if { kc -n "$NS" logs "$pod" -c app --tail=50 2>/dev/null; kc -n "$NS" logs "$pod" -c app --previous --tail=50 2>/dev/null; } \
-        | grep '"isolation_violation"' | grep -q "$1"; then return 0; fi
+        | grep '"isolation_violation"' | grep "$1" >/dev/null; then return 0; fi
     done
     sleep 3
   done

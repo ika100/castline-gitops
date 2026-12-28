@@ -43,7 +43,7 @@ rc=0
 out=$(CASTLINE_READY_TIMEOUT_S=600 sh install.sh \
   --claude-auth subscription --claude-credential-file "$d/claude" \
   --github-app-id "$APP_ID" --github-app-key-file "$d/app.pem" --system-repo "$SYSTEM_REPO" \
-  --runs-repo "$OWNER/castline-e2e-runs" --repos "$OWNER/castline-e2e-line" --notify github --ref "$REF" 2>&1) || rc=$?
+  --runs-repo "$OWNER/castline-e2e-runs" --repos "$OWNER/castline-e2e-line-ci" --notify github --ref "$REF" 2>&1) || rc=$?
 printf '%s\n' "$out" | sed 's/^/    /'
 check "$(has "control and 2 workers are ready" && echo 0 || echo 1)" "a subscription installs without a daily budget"
 after=$(settings_keys)

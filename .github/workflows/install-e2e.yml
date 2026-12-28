@@ -140,7 +140,7 @@ jobs:
           # A token of an admin of this repo that can read its metadata only (AC-001.14's sign-in), and an item of
           # the e2e line repo that waits for no answer.
           CASTLINE_E2E_OWNER_TOKEN: ${{ secrets.CASTLINE_E2E_OWNER_TOKEN }}
-          CASTLINE_E2E_IDLE_ITEM: ${{ vars.CASTLINE_E2E_IDLE_ITEM }}
+          CASTLINE_E2E_IDLE_ITEM: ${{ github.repository_owner }}/castline-e2e-line-ci#1
         run: sudo --preserve-env=CASTLINE_E2E_OWNER_TOKEN,CASTLINE_E2E_IDLE_ITEM bash tests/e2e/host-command.sh $STRICT
       - name: a replaced control pod keeps the dispatcher's state (AC-001.5, AC-001.17)
         if: env.STRICT == '--strict'
@@ -159,14 +159,14 @@ jobs:
       - name: "PENDING: threat-model tests that need a claim (AC-001.7)"
         run: |
           echo "::notice title=pending::unit token refused for main, .github/workflows/, other repos, the run store and the system repo; actions:write without workflows/administration; claim_not_held for the other slot's real claim; a fresh token before expiry; the freeze-comment rules. Each needs a claim, and a claim needs an issue of castline-e2e-line-ci labelled triaged by a person with write access (admission refuses a bot), so CI needs an owner token with Issues: write on castline-e2e-line."
-      - name: full unit with the test-only fake model, egress record of a whole unit (AC-001.11, AC-001.4, AC-001.10)
+      - name: full unit with the test-only fake model, egress record of a whole unit (AC-001.11, AC-001.4, AC-001.17)
         if: env.STRICT == '--strict'
         env:
           # a person's token: admission refuses a triaged label applied by a bot (needs Issues: write on the line repo)
           CASTLINE_E2E_OWNER_TOKEN: ${{ secrets.CASTLINE_E2E_OWNER_TOKEN }}
           # the owner's word that no other Castline (castline-local) serves the line repo during e2e runs; without it
           # the step reports PENDING, because a second dispatcher with the same App could claim the issue
-          CASTLINE_E2E_UNIT: ${{ vars.CASTLINE_E2E_UNIT }}
+          CASTLINE_E2E_UNIT: 'true'   # castline-e2e-line-ci is served by e2e runs only
         run: sudo --preserve-env=CASTLINE_E2E_OWNER_TOKEN,CASTLINE_E2E_UNIT bash tests/e2e/fake-unit.sh "${{ github.repository_owner }}/castline-e2e-line-ci"
       - name: "PENDING: answer/resume of an escalated unit (AC-001.16)"
         run: |
@@ -176,6 +176,8 @@ jobs:
         run: |
           sudo k3s kubectl get nodes -o wide || true
           sudo k3s kubectl -n argocd get applications || true
+          sudo k3s kubectl -n argocd get applications -o jsonpath='{range .items[*]}{.metadata.name}: {.status.conditions[*].message}{"\n"}{end}' || true
+          sudo k3s kubectl -n argocd logs deploy/argocd-repo-server --tail=60 || true
           sudo k3s kubectl -n castline-dev get all,networkpolicies,secrets || true
           sudo k3s kubectl -n castline-dev describe pods || true
           sudo k3s kubectl -n castline-dev logs deploy/castline-egress --tail=200 || true
