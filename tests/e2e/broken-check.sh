@@ -14,7 +14,7 @@ rc=0
 out=$(CASTLINE_READY_TIMEOUT_S=300 sh install.sh \
   --daily-budget-usd 5 --claude-auth api-key --claude-credential-file "$d/claude" \
   --github-app-id "$APP_ID" --github-app-key-file "$d/app.pem" --system-repo "$SYSTEM_REPO" \
-  --runs-repo "$UNREACHABLE" --repos "$OWNER/castline-e2e-line" --notify github --ref "$REF" 2>&1) || rc=$?
+  --runs-repo "$UNREACHABLE" --repos "$OWNER/castline-e2e-line-ci" --notify github --ref "$REF" 2>&1) || rc=$?
 printf '%s\n' "$out" | sed 's/^/    /'
 
 failures=0
