@@ -54,8 +54,10 @@ components:
       readiness: /ready
     user: 10001
     metrics: /metrics
-    # Only emptyDir volumes: /tmp and the worktree /work, so no pod sees another pod's files (AC-001.6).
+    # Only emptyDir volumes: /tmp, the worktree /work and the Nix store /nix (devbox writes to it; the worker refills it
+    # from its image at every container start, about 3.4 GB), so no pod sees another pod's files (AC-001.6).
     volumes:
+      nix: /nix
       tmp: /tmp
       work: /work
     env:
@@ -70,9 +72,10 @@ components:
       requests:
         cpu: 50m
         memory: 128Mi
+      # a build runs Claude, devbox, type checks and tests
       limits:
-        cpu: 500m
-        memory: 512Mi
+        cpu: "2"
+        memory: 2Gi
     instances:
       dev:
         replicas: 2
