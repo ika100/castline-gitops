@@ -47,8 +47,8 @@ spec:
             cpu: 50m
             memory: 128Mi
           limits:
-            cpu: 500m
-            memory: 512Mi
+            cpu: '2'
+            memory: 2Gi
         startupProbe:
           httpGet:
             path: /health
@@ -74,11 +74,15 @@ spec:
             - ALL
           runAsUser: 10001
         volumeMounts:
+        - name: nix
+          mountPath: /nix
         - name: tmp
           mountPath: /tmp
         - name: work
           mountPath: /work
       volumes:
+      - name: nix
+        emptyDir: {}
       - name: tmp
         emptyDir: {}
       - name: work
