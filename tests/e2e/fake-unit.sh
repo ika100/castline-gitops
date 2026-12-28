@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A whole unit with castline-worker's test-only fake model (AC-001.11's egress record of a whole unit, AC-001.4, AC-001.10):
+# A whole unit with castline-worker's test-only fake model (AC-001.11's egress record of a whole unit, AC-001.4, AC-001.17):
 # an issue labelled triaged by a person becomes a claim, a worker builds it with the fake `claude` (one file, a PR through
 # `cplat pr open`, a fixed USD 0.006 in the session transcript), control lands the PR on green CI, the day's ledger shows the
 # cost, and every connection of the whole unit is on the README privacy list. Run as root on the install VM, after the

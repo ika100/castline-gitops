@@ -30,7 +30,7 @@ environments:
 components:
   # Hand-written package (spec 001), because the generator renders only emptyDir volumes for a service: control's
   # dispatcher state (/var/lib/castline) lives on a PersistentVolumeClaim so a replaced pod keeps claims, leases, the
-  # cost ledger, pause and holds (owner's decision 2026-12-27; AC-001.5, AC-001.10). The package keeps what the generator
+  # cost ledger, pause and holds (owner's decision 2026-12-27; AC-001.5, AC-001.17). The package keeps what the generator
   # rendered before: port 8080, probes, uid 10001, read-only root, env, and the Secrets install.sh writes
   # (castline-settings, castline-github-app, castline-worker-auth, castline-claude, castline-item-key). No
   # service-account token (the namespace's default ServiceAccount, external/castline-egress) and no Role.

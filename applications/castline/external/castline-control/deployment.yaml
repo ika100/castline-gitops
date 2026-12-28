@@ -2,7 +2,7 @@
 # service on 2026-12-27, then changed where the generator cannot express it: the dispatcher's state dir
 # /var/lib/castline sits on its own PersistentVolumeClaim (owner's decision 2026-12-27: sdlc-foundry's dispatcher keeps
 # claims, leases, the cost ledger, pause and holds only in its own files and does not rebuild them, so a replaced pod
-# must find them again; AC-001.5, AC-001.10), the strategy is Recreate (one pod holds the ReadWriteOnce volume) and
+# must find them again; AC-001.5, AC-001.17), the strategy is Recreate (one pod holds the ReadWriteOnce volume) and
 # fsGroup 10001 makes the volume writable for uid 10001. The image is pinned by the overlay's newTag (pin-dev, promote).
 apiVersion: apps/v1
 kind: Deployment

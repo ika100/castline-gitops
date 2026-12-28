@@ -148,7 +148,7 @@ def item_key_written(docs: Docs) -> list[str]:
 
 
 def control_state_persists(docs: Docs) -> list[str]:
-    """The dispatcher's state dir is on a PersistentVolumeClaim, so a replaced control pod keeps it (AC-001.5, AC-001.10)."""
+    """The dispatcher's state dir is on a PersistentVolumeClaim, so a replaced control pod keeps it (AC-001.5, AC-001.17)."""
     dep = find(docs, "Deployment", "castline-control")
     if not dep:
         return ["castline-control: no Deployment"]

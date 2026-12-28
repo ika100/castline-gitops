@@ -27,6 +27,9 @@ Deliberate deviations from the skeleton and guidance for spec 001 (M1), loaded b
   the same script get.k3s.io serves for that release, because get.k3s.io follows k3s's main branch and its checksum
   would change without notice. The k3s binary is downloaded and checked by the installer itself
   (`INSTALL_K3S_SKIP_DOWNLOAD=true`). Upgrade k3s or Argo CD by changing version and checksum together.
+- **The usage limit is not an install setting**: the dispatcher obeys only `budget` in the line repo's
+  `.platform/dispatch.yml`. `install.sh` stores `CASTLINE_DAILY_BUDGET_USD` on API-key installs only, for control to
+  compare with that file (pending in castline-control); nothing here may describe it as the limit itself.
 - `castline-item-key` is written once by `install.sh` (like `castline-worker-auth`), no longer by the platform's
   credentials Job, because an external component has no `secrets: generate`. `operators/` (External Secrets) is still
   rendered from before and `install.sh` still applies it; no component needs it now, so the 6.0 migration can drop it.

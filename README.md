@@ -35,17 +35,49 @@ On a fresh systemd Linux machine (amd64 or arm64), after creating a private repo
 (`gh repo create <owner/repo> --private`) and adding it, with the line repos, to the GitHub App's installation:
 
 ```bash
+# with an API key (the daily budget is required, there is no default)
 curl -fsSL https://raw.githubusercontent.com/ika100/castline-gitops/main/install.sh | sudo sh -s -- \
-  --daily-budget-usd 30 --claude-auth subscription --claude-credential-file ./claude-token \
+  --claude-auth api-key --daily-budget-usd 30 --claude-credential-file ./claude-key \
+  --github-app-id <id> --github-app-key-file ./app.pem --system-repo ika100/castline-gitops \
+  --runs-repo <owner/runs> --repos <owner/a,owner/b> --notify github
+
+# with a Claude subscription (no daily budget; one that is given is ignored with a warning)
+curl -fsSL https://raw.githubusercontent.com/ika100/castline-gitops/main/install.sh | sudo sh -s -- \
+  --claude-auth subscription --claude-credential-file ./claude-token \
   --github-app-id <id> --github-app-key-file ./app.pem --system-repo ika100/castline-gitops \
   --runs-repo <owner/runs> --repos <owner/a,owner/b> --notify github
 ```
 
-Every setting is checked before anything is installed; there is no default budget. The installer pins k3s and Argo CD
+Every setting is checked before anything is installed. The installer pins k3s and Argo CD
 by version and SHA-256, writes the Secrets in the cluster (never in git), waits until control and 2 workers are ready
 and runs `castline check`. Afterwards: `sudo castline status|pause|resume|check [--json]` and
-`sudo castline answer <item> <text>` (your own `gh` sign-in, an admin of this repo). To raise the budget, run the
-install command again with a higher `--daily-budget-usd`. Threat model: [docs/threat-model.md](docs/threat-model.md).
+`sudo castline answer <item> <text>` (your own `gh` sign-in, an admin of this repo). After a re-run that
+changes the Claude auth mode or credential, restart the workers so that they read it:
+`sudo k3s kubectl -n castline-dev rollout restart deploy/castline-worker`.
+Threat model: [docs/threat-model.md](docs/threat-model.md).
+
+### Usage limit
+
+The limit that counts is `budget` in `.platform/dispatch.yml` on the line repo's main branch. The dispatcher reads only
+that file; the installer never writes it.
+
+| Claude auth mode | `budget` in `.platform/dispatch.yml` | Effect |
+|---|---|---|
+| `api-key` | `{mode: cost, usd_per_day: <n>}`, with the amount of `--daily-budget-usd` | No new unit starts once today's cost reaches the limit; running units finish; you are notified once |
+| `subscription` | `{mode: plan}`, without a USD or token cap, **once the new images are pinned** (see below) | No new unit starts at 80 % of the 5-hour window or ahead of the weekly pace |
+
+**To raise the budget** (API key), merge the higher `usd_per_day` to main of the line repo; control picks it up within
+about a minute and hands out units again. Then re-run the install command with the same amount in `--daily-budget-usd`,
+so that the two agree. Re-running the installer alone does not change the limit.
+
+**With the images pinned today** (sdlc-foundry v6.0.0):
+
+- Nothing compares `--daily-budget-usd` with the file. If they differ, the file wins without a message.
+- A subscription is not ready for `mode: plan`. `castline check` fails its "daily budget setting" row without a
+  `usd_per_day`, so the install ends with an error, and the dispatcher can hold every start for good when its last plan
+  reading is older than 30 minutes ([sdlc-foundry#1795](https://github.com/ika100/sdlc-foundry/issues/1795)). Until
+  the new images are pinned, use `{mode: cost, usd_per_day: <n>}` there too; the amount is then compared with a
+  list-price estimate, not with money you pay.
 
 ## Privacy: what leaves the server
 

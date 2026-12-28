@@ -20,7 +20,7 @@ One k3s machine, namespace `castline-dev`:
   3129 control), private, link-local and cluster ranges and raw IPs refused, one JSON log line per connection. Its
   NetworkPolicy lets it reach only DNS and public addresses on 443.
 
-Install-time Secrets (`install.sh`, never in git): `castline-settings` (budget, line repos, run store, notification
+Install-time Secrets (`install.sh`, never in git): `castline-settings` (daily budget on an API-key install, line repos, run store, notification
 channel; control only), `castline-github-app` (control only), `castline-claude` (workers and control),
 `castline-worker-auth` (control and workers), plus `castline-item-key`, written once by install.sh from random bytes and kept on a re-run (control only).
 
@@ -62,8 +62,8 @@ runs a unit, so there it is exposed only to whoever already runs code in control
 - The proxy lets it travel only to the allowlisted hosts. But `github.com` and `api.github.com` are on that list, so a
   credential can still leave through GitHub (a comment, a gist, a commit on the unit's branch). GitHub secret scanning
   and push protection (checked by `castline check`) catch known token formats on push, not every channel.
-- The credential cannot reach the cluster, the run store or other repos; it can only spend model usage, bounded by the
-  daily budget for work Castline starts, not for usage by a thief elsewhere.
+- The credential cannot reach the cluster, the run store or other repos; it can only spend model usage. Usage by
+  work that Castline starts is bounded by the line repo's budget policy (next section); usage by a thief elsewhere is not.
 
 **Rotate** when you suspect a leak, and on a schedule (at least every 90 days, or at the expiry `castline status` shows):
 
@@ -73,6 +73,20 @@ runs a unit, so there it is exposed only to whoever already runs code in control
 3. `sudo castline check` confirms each worker's credential check.
 
 The planned later option is a model proxy in control, so no worker holds the credential at all.
+
+### The usage limit is a file in the line repo
+
+The dispatcher takes its limit from `budget` in `.platform/dispatch.yml` on the line repo's main: a daily USD budget
+(`mode: cost`, for an API key) or the stops of the Claude plan (`mode: plan`, for a subscription). A unit can propose a
+change to that file like to any other, so hostile text could try to raise the limit.
+
+- **Today:** a merged change to the file takes effect, and nothing compares it with the install. Give the file to the
+  owner in the line repo's `.github/CODEOWNERS` (`/.platform/ @<owner>`), with code owner review required on main, so
+  that no unit can merge such a change alone.
+- **Pending (castline-control's part of spec 001, AC-001.17 and AC-001.18):** control compares the policy with the
+  install's auth mode and daily budget and hands out no unit while they disagree. A unit that changes the budget policy
+  then stops the line instead of raising the spend. The case in `tests/e2e/broken-check.sh` reports PENDING until that
+  control image is pinned.
 
 ### Control's App token: the strongest credential on the server
 

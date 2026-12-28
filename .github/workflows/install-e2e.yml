@@ -49,7 +49,7 @@ jobs:
         run: bash tests/egress/test-proxy.sh --mutants
 
   broken-installs:
-    name: broken installs (AC-001.15, AC-001.2)
+    name: broken installs (AC-001.23, AC-001.22)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -59,7 +59,7 @@ jobs:
       - name: nothing was installed
         run: |
           if command -v k3s >/dev/null 2>&1; then echo "k3s was installed by a refused install"; exit 1; fi
-      - name: castline check with a broken piece (a run store the App cannot reach) names it with its fix (AC-001.2)
+      - name: castline check names a run store the App cannot reach (AC-001.22); a subscription re-run needs no budget (AC-001.23)
         if: env.STRICT == '--strict'
         env:
           E2E_APP_KEY: ${{ secrets.CASTLINE_E2E_APP_KEY }}
@@ -75,6 +75,10 @@ jobs:
 
   install:
     name: install on a fresh VM (AC-001.1) + adversarial (AC-001.6) + reach (AC-001.14) + egress record (AC-001.11)
+    # one after the other: both end with a running control on the same line repo, and the second dispatcher could claim
+    # the full unit's issue. A failed broken-installs job does not skip this one.
+    needs: broken-installs
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -103,7 +107,7 @@ jobs:
           if [ "${n:-1}" != 2 ]; then
             echo "::notice title=pending::the dev overlay runs ${n:-1} worker(s); exactly 2 comes with the entry PR compose/001-m1-one-owner-s-server"
           fi
-      - name: the one install command (--ref of this commit), ending in castline check with every row passing (AC-001.1, AC-001.2)
+      - name: the one install command (--ref of this commit), ending in castline check with every row passing (AC-001.1, AC-001.22)
         env:
           # the owner's sign-in that `castline check` sends to control (an admin's token, metadata read on this repo)
           GH_TOKEN: ${{ secrets.CASTLINE_E2E_OWNER_TOKEN }}
@@ -120,7 +124,7 @@ jobs:
             --runs-repo "${{ github.repository_owner }}/castline-e2e-runs" \
             --repos "${{ github.repository_owner }}/castline-e2e-line" --notify github \
             --ref "${{ github.event.pull_request.head.sha || github.sha }}"
-      - name: "PENDING: castline check with every row passing until the e2e App has Administration: read (AC-001.2)"
+      - name: "PENDING: castline check with every row passing until the e2e App has Administration: read (AC-001.22)"
         if: env.STRICT == '--strict' && vars.CASTLINE_E2E_CHECK_ALL != 'true'
         env:
           GH_TOKEN: ${{ secrets.CASTLINE_E2E_OWNER_TOKEN }}
@@ -138,7 +142,7 @@ jobs:
           CASTLINE_E2E_OWNER_TOKEN: ${{ secrets.CASTLINE_E2E_OWNER_TOKEN }}
           CASTLINE_E2E_IDLE_ITEM: ${{ vars.CASTLINE_E2E_IDLE_ITEM }}
         run: sudo --preserve-env=CASTLINE_E2E_OWNER_TOKEN,CASTLINE_E2E_IDLE_ITEM bash tests/e2e/host-command.sh $STRICT
-      - name: a replaced control pod keeps the dispatcher's state (AC-001.5, AC-001.10)
+      - name: a replaced control pod keeps the dispatcher's state (AC-001.5, AC-001.17)
         if: env.STRICT == '--strict'
         env:
           CASTLINE_E2E_OWNER_TOKEN: ${{ secrets.CASTLINE_E2E_OWNER_TOKEN }}
