@@ -27,6 +27,9 @@ Deliberate deviations from the skeleton and guidance for spec 001 (M1), loaded b
   the same script get.k3s.io serves for that release, because get.k3s.io follows k3s's main branch and its checksum
   would change without notice. The k3s binary is downloaded and checked by the installer itself
   (`INSTALL_K3S_SKIP_DOWNLOAD=true`). Upgrade k3s or Argo CD by changing version and checksum together.
+- **The usage limit is not an install setting**: the dispatcher obeys only `budget` in the line repo's
+  `.platform/dispatch.yml`. `install.sh` stores `CASTLINE_DAILY_BUDGET_USD` on API-key installs only, for control to
+  compare with that file (pending in castline-control); nothing here may describe it as the limit itself.
 - `castline-item-key` is written once by `install.sh` (like `castline-worker-auth`), no longer by the platform's
   credentials Job, because an external component has no `secrets: generate`. `operators/` (External Secrets) is still
   rendered from before and `install.sh` still applies it; no component needs it now, so the 6.0 migration can drop it.
@@ -41,7 +44,9 @@ Deliberate deviations from the skeleton and guidance for spec 001 (M1), loaded b
   `/app/fake-model`, off PATH. `CASTLINE_FAKE_MODEL=1` puts it first on the build command's PATH only when
   `CASTLINE_FAKE_MODEL_ACK` equals the claim's repo; the worker warns `fake_model_on`. Only `tests/e2e/fake-unit.sh`
   sets both, with `kubectl set env` on the e2e VM's worker Deployment while Argo CD's controller is stopped; never put
-  them in `system.yaml` or an overlay. The step runs only with the repository variable `CASTLINE_E2E_UNIT=true`.
+  them in `system.yaml` or an overlay. The workflow sets `CASTLINE_E2E_UNIT` and
+  the idle item itself, not repository variables, so a branch that changes the line repo never breaks runs of main. The e2e serves its own line repo `castline-e2e-line-ci` (public, like `castline-e2e-line`, so main can be
+  protected on the free plan), so a castline-local serving `castline-e2e-line` never claims the e2e's issue.
 - `install-e2e.yml`: the install on a fresh VM, adversarial tests and their cluster mutants. Image-owned checks report
   PENDING until the castline-control and castline-worker images exist; then set the repository variable
   `CASTLINE_E2E_STRICT=true`.

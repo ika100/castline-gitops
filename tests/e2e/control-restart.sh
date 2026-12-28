@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A replaced control pod keeps the dispatcher's state (AC-001.5, AC-001.10; owner's decision 2026-12-27): the line is
+# A replaced control pod keeps the dispatcher's state (AC-001.5, AC-001.17; owner's decision 2026-12-27): the line is
 # paused, control's pod is replaced (rollout restart: a new pod, not a container restart), and the line is still paused
 # afterwards, because /var/lib/castline sits on control's PersistentVolumeClaim. Run as root with
 # CASTLINE_E2E_OWNER_TOKEN (an admin's token, metadata read on the system repo).

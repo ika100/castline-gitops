@@ -49,7 +49,7 @@ jobs:
         run: bash tests/egress/test-proxy.sh --mutants
 
   broken-installs:
-    name: broken installs (AC-001.15, AC-001.2)
+    name: broken installs (AC-001.23, AC-001.22)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -59,7 +59,7 @@ jobs:
       - name: nothing was installed
         run: |
           if command -v k3s >/dev/null 2>&1; then echo "k3s was installed by a refused install"; exit 1; fi
-      - name: castline check with a broken piece (a run store the App cannot reach) names it with its fix (AC-001.2)
+      - name: castline check names a run store the App cannot reach (AC-001.22); a subscription re-run needs no budget (AC-001.23)
         if: env.STRICT == '--strict'
         env:
           E2E_APP_KEY: ${{ secrets.CASTLINE_E2E_APP_KEY }}
@@ -75,6 +75,10 @@ jobs:
 
   install:
     name: install on a fresh VM (AC-001.1) + adversarial (AC-001.6) + reach (AC-001.14) + egress record (AC-001.11)
+    # one after the other: both end with a running control on the same line repo, and the second dispatcher could claim
+    # the full unit's issue. A failed broken-installs job does not skip this one.
+    needs: broken-installs
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -87,7 +91,7 @@ jobs:
           umask 077
           d="$RUNNER_TEMP/castline"; mkdir -p "$d"
           printf 'ci-fake-claude-credential\n' > "$d/claude"
-          # the castline-e2e App (installed only on castline-e2e-line and castline-e2e-runs); without its key (a fork's
+          # the castline-e2e App (installed only on castline-e2e-line-ci and castline-e2e-runs); without its key (a fork's
           # PR never gets it) a random key stands in and control cannot become ready, so strict mode needs the key
           if [ -n "$E2E_APP_KEY" ]; then
             printf '%s\n' "$E2E_APP_KEY" > "$d/app.pem"
@@ -103,7 +107,7 @@ jobs:
           if [ "${n:-1}" != 2 ]; then
             echo "::notice title=pending::the dev overlay runs ${n:-1} worker(s); exactly 2 comes with the entry PR compose/001-m1-one-owner-s-server"
           fi
-      - name: the one install command (--ref of this commit), ending in castline check with every row passing (AC-001.1, AC-001.2)
+      - name: the one install command (--ref of this commit), ending in castline check with every row passing (AC-001.1, AC-001.22)
         env:
           # the owner's sign-in that `castline check` sends to control (an admin's token, metadata read on this repo)
           GH_TOKEN: ${{ secrets.CASTLINE_E2E_OWNER_TOKEN }}
@@ -118,9 +122,9 @@ jobs:
             --daily-budget-usd 5 --claude-auth api-key --claude-credential-file "$d/claude" \
             --github-app-id "$APP_ID" --github-app-key-file "$d/app.pem" --system-repo "${{ github.repository }}" \
             --runs-repo "${{ github.repository_owner }}/castline-e2e-runs" \
-            --repos "${{ github.repository_owner }}/castline-e2e-line" --notify github \
+            --repos "${{ github.repository_owner }}/castline-e2e-line-ci" --notify github \
             --ref "${{ github.event.pull_request.head.sha || github.sha }}"
-      - name: "PENDING: castline check with every row passing until the e2e App has Administration: read (AC-001.2)"
+      - name: "PENDING: castline check with every row passing until the e2e App has Administration: read (AC-001.22)"
         if: env.STRICT == '--strict' && vars.CASTLINE_E2E_CHECK_ALL != 'true'
         env:
           GH_TOKEN: ${{ secrets.CASTLINE_E2E_OWNER_TOKEN }}
@@ -136,9 +140,9 @@ jobs:
           # A token of an admin of this repo that can read its metadata only (AC-001.14's sign-in), and an item of
           # the e2e line repo that waits for no answer.
           CASTLINE_E2E_OWNER_TOKEN: ${{ secrets.CASTLINE_E2E_OWNER_TOKEN }}
-          CASTLINE_E2E_IDLE_ITEM: ${{ vars.CASTLINE_E2E_IDLE_ITEM }}
+          CASTLINE_E2E_IDLE_ITEM: ${{ github.repository_owner }}/castline-e2e-line-ci#1
         run: sudo --preserve-env=CASTLINE_E2E_OWNER_TOKEN,CASTLINE_E2E_IDLE_ITEM bash tests/e2e/host-command.sh $STRICT
-      - name: a replaced control pod keeps the dispatcher's state (AC-001.5, AC-001.10)
+      - name: a replaced control pod keeps the dispatcher's state (AC-001.5, AC-001.17)
         if: env.STRICT == '--strict'
         env:
           CASTLINE_E2E_OWNER_TOKEN: ${{ secrets.CASTLINE_E2E_OWNER_TOKEN }}
@@ -151,19 +155,19 @@ jobs:
         if: env.STRICT == '--strict'
         run: sudo bash tests/e2e/claim-not-held.sh
       - name: the line repo's main is protected and CODEOWNERS gives the CI files to the owner (AC-001.7)
-        run: bash tests/e2e/line-repo-guards.sh "${{ github.repository_owner }}/castline-e2e-line" "${{ github.repository_owner }}"
+        run: bash tests/e2e/line-repo-guards.sh "${{ github.repository_owner }}/castline-e2e-line-ci" "${{ github.repository_owner }}"
       - name: "PENDING: threat-model tests that need a claim (AC-001.7)"
         run: |
-          echo "::notice title=pending::unit token refused for main, .github/workflows/, other repos, the run store and the system repo; actions:write without workflows/administration; claim_not_held for the other slot's real claim; a fresh token before expiry; the freeze-comment rules. Each needs a claim, and a claim needs an issue of castline-e2e-line labelled triaged by a person with write access (admission refuses a bot), so CI needs an owner token with Issues: write on castline-e2e-line."
-      - name: full unit with the test-only fake model, egress record of a whole unit (AC-001.11, AC-001.4, AC-001.10)
+          echo "::notice title=pending::unit token refused for main, .github/workflows/, other repos, the run store and the system repo; actions:write without workflows/administration; claim_not_held for the other slot's real claim; a fresh token before expiry; the freeze-comment rules. Each needs a claim, and a claim needs an issue of castline-e2e-line-ci labelled triaged by a person with write access (admission refuses a bot), so CI needs an owner token with Issues: write on castline-e2e-line."
+      - name: full unit with the test-only fake model, egress record of a whole unit (AC-001.11, AC-001.4, AC-001.17)
         if: env.STRICT == '--strict'
         env:
           # a person's token: admission refuses a triaged label applied by a bot (needs Issues: write on the line repo)
           CASTLINE_E2E_OWNER_TOKEN: ${{ secrets.CASTLINE_E2E_OWNER_TOKEN }}
           # the owner's word that no other Castline (castline-local) serves the line repo during e2e runs; without it
           # the step reports PENDING, because a second dispatcher with the same App could claim the issue
-          CASTLINE_E2E_UNIT: ${{ vars.CASTLINE_E2E_UNIT }}
-        run: sudo --preserve-env=CASTLINE_E2E_OWNER_TOKEN,CASTLINE_E2E_UNIT bash tests/e2e/fake-unit.sh "${{ github.repository_owner }}/castline-e2e-line"
+          CASTLINE_E2E_UNIT: 'true'   # castline-e2e-line-ci is served by e2e runs only
+        run: sudo --preserve-env=CASTLINE_E2E_OWNER_TOKEN,CASTLINE_E2E_UNIT bash tests/e2e/fake-unit.sh "${{ github.repository_owner }}/castline-e2e-line-ci"
       - name: "PENDING: answer/resume of an escalated unit (AC-001.16)"
         run: |
           echo "::notice title=pending::the fake model drives one straight fix to a merged PR; an escalated unit that resumes after castline answer needs a second fake path (escalate, then build from the answer) and is not built yet"
@@ -172,6 +176,8 @@ jobs:
         run: |
           sudo k3s kubectl get nodes -o wide || true
           sudo k3s kubectl -n argocd get applications || true
+          sudo k3s kubectl -n argocd get applications -o jsonpath='{range .items[*]}{.metadata.name}: {.status.conditions[*].message}{"\n"}{end}' || true
+          sudo k3s kubectl -n argocd logs deploy/argocd-repo-server --tail=60 || true
           sudo k3s kubectl -n castline-dev get all,networkpolicies,secrets || true
           sudo k3s kubectl -n castline-dev describe pods || true
           sudo k3s kubectl -n castline-dev logs deploy/castline-egress --tail=200 || true

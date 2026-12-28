@@ -2,17 +2,21 @@
 # Castline install (spec 001, plan: castline-gitops). One command on a fresh systemd Linux machine:
 #
 #   curl -fsSL https://raw.githubusercontent.com/<system-repo>/main/install.sh | sudo sh -s -- \
-#     --daily-budget-usd <n> --claude-auth subscription|api-key --claude-credential-file <f> \
+#     --claude-auth subscription|api-key [--daily-budget-usd <n>] --claude-credential-file <f> \
 #     --github-app-id <id> --github-app-key-file <f> --system-repo <owner/repo> \
 #     --runs-repo <owner/repo> --repos <owner/a,...> \
 #     --notify github|slack [--notify-file <f>] [--ref <sha>]
 #
-# It validates every setting before it installs anything (no default budget, AC-001.15), then installs k3s and Argo CD
-# (both pinned by version and SHA-256), writes the Secrets of castline-dev, points Argo CD at the system repo, waits
-# until control and 2 workers are ready (AC-001.1) and runs `castline check` (AC-001.2).
+# --daily-budget-usd is required with --claude-auth api-key and has no default; with --claude-auth subscription it is
+# not needed, and one that is given is ignored with a warning (AC-001.23).
 #
-# Re-running it with other settings (for example a higher --daily-budget-usd) updates the Secrets and restarts control;
-# k3s and Argo CD are left as they are when the pinned versions already run. The worker bearer is kept.
+# It validates every setting before it installs anything, then installs k3s and Argo CD (both pinned by version and
+# SHA-256), writes the Secrets of castline-dev, points Argo CD at the system repo, waits until control and 2 workers are
+# ready (AC-001.1) and runs `castline check` (AC-001.22).
+#
+# Re-running it with other settings updates the Secrets and restarts control. It does not change the usage limit: the
+# dispatcher takes that from .platform/dispatch.yml in the line repo (README.md, "Usage limit"). k3s and Argo CD are
+# left as they are when the pinned versions already run. The worker bearer is kept.
 set -eu
 
 # ---- pins (change version and checksum together; see docs/project-notes.md) ----------------------------------------
@@ -35,12 +39,12 @@ SKIP_CHECK="${CASTLINE_INSTALL_SKIP_CHECK:-0}"
 say() { printf 'castline install: %s\n' "$*"; }
 
 usage() {
-  sed -n '2,15p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//' || true
+  sed -n '2,19p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//' || true
   echo "Settings: see the header above, or README.md of the system repo."
 }
 
 # ---- settings -------------------------------------------------------------------------------------------------------
-BUDGET="" CLAUDE_AUTH="" CLAUDE_FILE="" APP_ID="" APP_KEY_FILE="" SYSTEM_REPO="" RUNS_REPO=""
+BUDGET="" BUDGET_GIVEN="" CLAUDE_AUTH="" CLAUDE_FILE="" APP_ID="" APP_KEY_FILE="" SYSTEM_REPO="" RUNS_REPO=""
 REPOS="" NOTIFY="" NOTIFY_FILE="" REF="main"
 ARG_ERRORS=""
 
@@ -60,7 +64,7 @@ while [ $# -gt 0 ]; do
   esac
   case "$1" in
     -h|--help) usage; exit 0 ;;
-    --daily-budget-usd) need_value "$1" $# && BUDGET="$2" && shift ;;
+    --daily-budget-usd) need_value "$1" $# && BUDGET="$2" && BUDGET_GIVEN=1 && shift ;;
     --claude-auth) need_value "$1" $# && CLAUDE_AUTH="$2" && shift ;;
     --claude-credential-file) need_value "$1" $# && CLAUDE_FILE="$2" && shift ;;
     --github-app-id) need_value "$1" $# && APP_ID="$2" && shift ;;
@@ -85,14 +89,16 @@ problem() { PROBLEMS="${PROBLEMS}$1|$2
 repo_ok() { printf '%s\n' "$1" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$'; }
 readable() { [ -n "$1" ] && [ -f "$1" ] && [ -r "$1" ] && [ -s "$1" ]; }
 
-if [ -z "$BUDGET" ]; then
-  problem "the daily budget setting is missing (there is no default)" "add --daily-budget-usd <USD per day>, for example --daily-budget-usd 30"
-elif ! printf '%s\n' "$BUDGET" | grep -Eq '^[0-9]{1,6}(\.[0-9]{1,2})?$' || ! awk "BEGIN{exit !($BUDGET > 0)}"; then
-  problem "the daily budget '$BUDGET' is not a positive amount in USD" "use a number above 0 with at most 2 decimals, for example --daily-budget-usd 30"
-fi
-
+# the auth mode first: it decides whether a daily budget is needed (AC-001.23)
 case "$CLAUDE_AUTH" in
-  subscription|api-key) ;;
+  subscription)
+    if [ -n "$BUDGET_GIVEN" ]; then say "the daily budget applies only to API-key installs and is ignored"; fi ;;
+  api-key)
+    if [ -z "$BUDGET" ]; then
+      problem "the daily budget setting is missing (there is no default)" "add --daily-budget-usd <USD per day>, for example --daily-budget-usd 30"
+    elif ! printf '%s\n' "$BUDGET" | grep -Eq '^[0-9]{1,6}(\.[0-9]{1,2})?$' || ! awk "BEGIN{exit !($BUDGET > 0)}"; then
+      problem "the daily budget '$BUDGET' is not a positive amount in USD" "use a number above 0 with at most 2 decimals, for example --daily-budget-usd 30"
+    fi ;;
   "") problem "the Claude auth mode is missing" "add --claude-auth subscription (a Claude subscription token) or --claude-auth api-key" ;;
   *) problem "the Claude auth mode '$CLAUDE_AUTH' is unknown" "use --claude-auth subscription or --claude-auth api-key" ;;
 esac
@@ -264,14 +270,16 @@ oneline() { tr -d '\r\n' < "$1" > "$2"; }
 apply_secret() { kc -n "$NS" create secret generic "$@" --dry-run=client -o yaml | kc apply -f - >/dev/null; }
 say "writing the Secrets of $NS"
 
-printf '%s' "$BUDGET" > "$WORK/budget"
 printf '%s' "$(printf '%s' "$LINE_REPOS" | sed 's/^ //; s/ /,/g')" > "$WORK/repos"
 printf '%s' "$RUNS_REPO" > "$WORK/runs"
 printf '%s' "$NOTIFY" > "$WORK/notify"
 set -- castline-settings \
-  --from-file=CASTLINE_DAILY_BUDGET_USD="$WORK/budget" --from-file=CASTLINE_REPOS="$WORK/repos" \
-  --from-file=CPLAT_RUNS_REPO="$WORK/runs" \
+  --from-file=CASTLINE_REPOS="$WORK/repos" --from-file=CPLAT_RUNS_REPO="$WORK/runs" \
   --from-file=CASTLINE_NOTIFY="$WORK/notify"
+if [ "$CLAUDE_AUTH" = api-key ]; then   # on a subscription the key is left out, so apply removes one from an earlier install
+  printf '%s' "$BUDGET" > "$WORK/budget"
+  set -- "$@" --from-file=CASTLINE_DAILY_BUDGET_USD="$WORK/budget"
+fi
 if [ "$NOTIFY" = slack ]; then
   sed -n 's/^SLACK_WEBHOOK_URL=//p' "$NOTIFY_FILE" | head -n 1 | tr -d '\r\n' > "$WORK/slack"
   set -- "$@" --from-file=SLACK_WEBHOOK_URL="$WORK/slack"
@@ -313,7 +321,15 @@ if [ "$code" = 200 ]; then
   # the cluster operators of the system repo (External Secrets, platform 5.x); wait for its CRDs as scripts/bootstrap.sh does
   i=0
   until kc get crd clustersecretstores.external-secrets.io >/dev/null 2>&1; do
-    i=$((i + 1)); [ "$i" -le 200 ] || fail "the External Secrets CRDs did not appear within 10 minutes" "check: sudo k3s kubectl -n argocd get applications"
+    i=$((i + 1))
+    if [ "$i" -gt 200 ]; then
+      why=$(kc -n argocd get application platform-operators -o jsonpath='{.status.conditions[*].message}' 2>/dev/null | cut -c1-600 || true)
+      fail "the External Secrets CRDs did not appear within 10 minutes; Argo CD says: ${why:-nothing}" "check: sudo k3s kubectl -n argocd get applications, then run the install command again"
+    fi
+    # Argo CD caches a failed read of the repo: ask for a fresh one every minute
+    if [ $((i % 20)) -eq 0 ]; then
+      kc -n argocd annotate application platform-operators argocd.argoproj.io/refresh=hard --overwrite >/dev/null 2>&1 || true
+    fi
     sleep 3
   done
 elif [ "$code" != 404 ]; then
@@ -345,7 +361,7 @@ while :; do
   if [ "$waited" -ge "$READY_TIMEOUT_S" ]; then
     kc -n "$NS" get pods >&2 || true
     # control answers castline check while it is not ready (a broken piece is often why): show every failing check
-    # with its fix before giving up (AC-001.2)
+    # with its fix before giving up (AC-001.22)
     if [ "$SKIP_CHECK" != 1 ] && [ "$(kc -n "$NS" get pod -l app=castline-control \
          -o jsonpath='{.items[0].status.containerStatuses[0].started}' 2>/dev/null || true)" = true ]; then
       say "running castline check to show what is missing"
