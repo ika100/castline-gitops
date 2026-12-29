@@ -156,9 +156,9 @@ Updates to this skeleton: `/platform:update`.
 
 | Component | Type | Repo | Environments |
 |---|---|---|---|
-| castline-control | service | ika100/castline-control | dev, staging |
-| castline-egress | service | ika100/castline-gitops | dev, staging |
-| castline-worker | service | ika100/castline-worker | dev, staging |
+| castline-control | service | ika100/castline-control | dev, staging, prod |
+| castline-egress | service | ika100/castline-gitops | dev, staging, prod |
+| castline-worker | service | ika100/castline-worker | dev, staging, prod |
 
 ## Environments
 

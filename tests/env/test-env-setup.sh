@@ -49,6 +49,10 @@ ok "a credential of the other kind is refused"
 
 echo "== a cluster that enforces NetworkPolicies"
 cluster $GOOD
+if CASTLINE_MIN_DISK_GIB=999999 setup $GOOD prod --repos o/line "${base[@]}"; then fail "a node without room was accepted"; fi
+refused "no node has 999999 GiB of free disk"
+if get get namespace castline-prod >/dev/null 2>&1; then fail "a refused setup created the namespace"; fi
+ok "a node without room is refused before anything is written"
 setup $GOOD prod --repos o/line "${base[@]}" || fail "prod setup"
 ok "prod is set up"
 [ "$(get -n castline-prod get secret castline-settings -o jsonpath='{.data.CASTLINE_REPOS}' | base64 -d)" = o/line ] || fail "CASTLINE_REPOS"
