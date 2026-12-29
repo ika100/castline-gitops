@@ -95,3 +95,4 @@ components:
       kustomize: external/castline-egress
     instances:
       dev: {}
+      staging: {}
