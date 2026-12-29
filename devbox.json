@@ -23,6 +23,7 @@
       "cluster-ui": "bash scripts/local-cluster.sh ui \"$@\"",
       "worker-logs": "bash scripts/worker-logs.sh \"$@\"",
       "cluster-room": "bash scripts/cluster-room.sh",
+      "failed-pods": "bash scripts/failed-pods.sh \"$@\"",
       "env-setup": "bash scripts/env-setup.sh \"$@\"",
       "env-setup-test": "bash tests/env/test-env-setup.sh",
       "render-check": "bash scripts/uv-script.sh scripts/render.py --check",
