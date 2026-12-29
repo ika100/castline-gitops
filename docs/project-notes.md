@@ -61,7 +61,7 @@ Deliberate deviations from the skeleton and guidance for spec 001 (M1), loaded b
 
 ## Reading the workers' logs
 
-- `devbox run worker-logs [-- --all]` prints the worker logs of the local cluster `castline-local` (read-only; own script
+- `devbox run worker-logs [-- [dev|staging] [--control] [--all]]` prints the worker logs (or control's) of the local cluster `castline-local` (read-only; own script
   `scripts/worker-logs.sh`). A worker's container ends after each unit, so a failed unit's `build_log_tail` and
   `session_log_tail` are in the previous container's log, which the script prints first.
 
