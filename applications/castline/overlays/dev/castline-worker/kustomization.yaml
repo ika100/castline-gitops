@@ -5,4 +5,4 @@ resources:
 - service.yaml
 images:
 - name: ghcr.io/ika100/castline-worker
-  newTag: sha-3ef1ab9d09b2cffc7e282ab8392440a383d0cfe3
+  newTag: sha-0c8536d1d491924b0a412463d70e019e001eed55
