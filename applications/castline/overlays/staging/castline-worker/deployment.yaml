@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: castline-worker
+  labels: &id001
+    app: castline-worker
+    app.kubernetes.io/name: castline-worker
+    app.kubernetes.io/part-of: castline
+    app.kubernetes.io/managed-by: gitops-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: castline-worker
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: app
+        image: ghcr.io/ika100/castline-worker
+        ports:
+        - name: http
+          containerPort: 8080
+        env:
+        - name: CASTLINE_CONTROL_URL
+          value: http://castline-control
+        - name: HTTPS_PROXY
+          value: http://castline-egress:3128
+        - name: LOG_LEVEL
+          value: INFO
+        - name: NO_PROXY
+          value: castline-control,localhost,127.0.0.1
+        - name: PORT
+          value: '8080'
+        envFrom:
+        - secretRef:
+            name: castline-claude
+        - secretRef:
+            name: castline-worker-auth
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: '2'
+            memory: 2Gi
+        startupProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 3
+          failureThreshold: 40
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: http
+          periodSeconds: 5
+        securityContext:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+          runAsUser: 10001
+        volumeMounts:
+        - name: nix
+          mountPath: /nix
+        - name: tmp
+          mountPath: /tmp
+        - name: work
+          mountPath: /work
+      volumes:
+      - name: nix
+        emptyDir: {}
+      - name: tmp
+        emptyDir: {}
+      - name: work
+        emptyDir: {}

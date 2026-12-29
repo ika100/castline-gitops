@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: castline-worker
+  labels:
+    app: castline-worker
+    app.kubernetes.io/name: castline-worker
+    app.kubernetes.io/part-of: castline
+    app.kubernetes.io/managed-by: gitops-app
+spec:
+  type: ClusterIP
+  selector:
+    app: castline-worker
+  ports:
+  - name: http
+    port: 80
+    targetPort: http
