@@ -8,7 +8,10 @@ set -euo pipefail
 REPO=$1 OWNER=$2
 failures=0
 check() { if [ "$1" = 0 ]; then echo "ok    $2"; else echo "FAIL  $2"; failures=$((failures + 1)); fi; }
-branch=$(curl -fsSL --retry 3 "https://api.github.com/repos/$REPO/branches/main")
+# GITHUB_TOKEN (the workflow's own, read-only) only lifts the rate limit: shared CI runners are often over the anonymous one
+auth=()
+if [ -n "${GITHUB_TOKEN:-}" ]; then auth=(-H "Authorization: Bearer $GITHUB_TOKEN"); fi
+branch=$(curl -fsSL --retry 3 ${auth[@]+"${auth[@]}"} "https://api.github.com/repos/$REPO/branches/main")
 read -r protected checks < <(python3 -c '
 import json, sys
 d = json.load(sys.stdin)

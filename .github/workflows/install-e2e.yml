@@ -50,6 +50,12 @@ jobs:
 
   broken-installs:
     name: broken installs (AC-001.23, AC-001.22)
+    # One Castline at a time on castline-e2e-line-ci, across all runs (this job and `install` both start one): a second
+    # one claims the other's test issue without the fake model, fails, and books estimated cost until the day's budget is
+    # used up. `queue: max` lets every waiting job have its turn instead of cancelling the older one.
+    concurrency:
+      group: install-e2e-line-repo
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -79,6 +85,9 @@ jobs:
     # the full unit's issue. A failed broken-installs job does not skip this one.
     needs: broken-installs
     if: ${{ !cancelled() }}
+    concurrency:   # the same lock as broken-installs
+      group: install-e2e-line-repo
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -155,6 +164,8 @@ jobs:
         if: env.STRICT == '--strict'
         run: sudo bash tests/e2e/claim-not-held.sh
       - name: the line repo's main is protected and CODEOWNERS gives the CI files to the owner (AC-001.7)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}   # reads a public repo; without it the shared runner's rate limit answers 403
         run: bash tests/e2e/line-repo-guards.sh "${{ github.repository_owner }}/castline-e2e-line-ci" "${{ github.repository_owner }}"
       - name: "PENDING: threat-model tests that need a claim (AC-001.7)"
         run: |
