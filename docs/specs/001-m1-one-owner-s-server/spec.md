@@ -1,7 +1,7 @@
 ---
 spec_id: 001-m1-one-owner-s-server
 title: 'M1: one owner''s server'
-status: draft
+status: approved
 priority: P1
 shape: system
 explored: true
@@ -159,3 +159,4 @@ As a prospective user, I want a plain list of what leaves the server and a publi
 - 2026-12-28 approved
 - 2026-12-29 draft: amend: the owner's Castline runs dev and staging on k3d and prod on the home cluster; the journey starts at the promotion to prod
 - 2026-12-29 amended by the owner: the measured journey runs from the promotion to prod on the owner's home cluster instead of from a fresh machine; withdrew AC-001.24, added AC-001.25 (journey) and A45 (start of the 2-hour target); A13, A14 and A43 point to AC-001.25; AC-001.1 unchanged, CI keeps testing the one-command install on a fresh machine
+- 2026-12-29 approved
