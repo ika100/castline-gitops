@@ -155,6 +155,8 @@ jobs:
         if: env.STRICT == '--strict'
         run: sudo bash tests/e2e/claim-not-held.sh
       - name: the line repo's main is protected and CODEOWNERS gives the CI files to the owner (AC-001.7)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}   # reads a public repo; without it the shared runner's rate limit answers 403
         run: bash tests/e2e/line-repo-guards.sh "${{ github.repository_owner }}/castline-e2e-line-ci" "${{ github.repository_owner }}"
       - name: "PENDING: threat-model tests that need a claim (AC-001.7)"
         run: |
