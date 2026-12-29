@@ -21,6 +21,14 @@ kc() { k3s kubectl "$@"; }
 pending() { echo "::notice title=pending::$1"; echo "PENDING  $1"; exit 0; }
 fail() { echo "FAIL  $1"; exit 1; }
 ok() { echo "ok    $1"; }
+# A worker's container ends after each unit and starts again, so the line of a finished unit may be in the previous one's log.
+worker_logs() {
+  local pod
+  for pod in $(kc -n "$NS" get pods -l app=castline-worker -o name); do
+    kc -n "$NS" logs "$pod" -c app --tail=-1 2>/dev/null || true
+    kc -n "$NS" logs "$pod" -c app --previous --tail=-1 2>/dev/null || true
+  done
+}
 
 [ "${CASTLINE_E2E_UNIT:-}" = true ] || pending "full unit with the fake model: set the repository variable CASTLINE_E2E_UNIT=true once no other Castline (castline-local) serves $LINE during e2e runs; both would claim the same triaged issue"
 [ -n "${CASTLINE_E2E_OWNER_TOKEN:-}" ] || pending "full unit with the fake model: needs the secret CASTLINE_E2E_OWNER_TOKEN (a person's token with Issues: write on $LINE)"
@@ -52,7 +60,7 @@ argo_stop
 kc -n "$NS" set env deploy/castline-worker CASTLINE_FAKE_MODEL=1 CASTLINE_FAKE_MODEL_ACK="$LINE" >/dev/null
 kc -n "$NS" rollout status deploy/castline-worker --timeout=300s >/dev/null
 sleep 5
-kc -n "$NS" logs -l app=castline-worker --tail=-1 --prefix | grep '"fake_model_on"' >/dev/null \
+worker_logs | grep '"fake_model_on"' >/dev/null \
   || fail "the workers do not warn fake_model_on after the switch was set"
 ok "the workers run with the fake-model switch and warn fake_model_on"
 
@@ -82,7 +90,7 @@ while [ "$(date +%s)" -lt "$end" ]; do
   [ "$state" = MERGED ] && { merged=1; break; }
   sleep 20
 done
-kc -n "$NS" logs -l app=castline-worker --tail=-1 --prefix | grep '"fake_model_used"' >/dev/null \
+worker_logs | grep '"fake_model_used"' >/dev/null \
   || fail "no worker logged fake_model_used: the claim of $LINE#$num was not built with the fake (PR state: ${state:-none})"
 [ -n "$merged" ] || fail "the PR of $LINE#$num was not merged within $WAIT_MINUTES minutes (state: ${state:-none})"
 ok "a worker built $LINE#$num with the fake model and control merged its PR on green CI"
