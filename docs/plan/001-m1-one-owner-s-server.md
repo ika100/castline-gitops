@@ -19,7 +19,7 @@ repos:
   - AC-001.17
   - AC-001.22
   - AC-001.23
-  - AC-001.24
+  - AC-001.25
   order: before-merge
   gitops:
   - replicas: 2
@@ -196,7 +196,7 @@ gitops_pin:
 | AC-001.8 | AC-001.21 status | control, worker (its checks report) |
 | AC-001.10 | AC-001.17 USD budget, API key only | control (policy agreement), gitops (docs, drill) |
 | AC-001.10 | AC-001.18, AC-001.19, AC-001.20 plan stops, usage-limit hold, readings | control, worker |
-| AC-001.13 | AC-001.24 journey record | gitops |
+| AC-001.13 | AC-001.24, since 2026-12-29 AC-001.25, journey record | gitops |
 | AC-001.15 | AC-001.23 installer | gitops |
 
 All other criteria are unchanged and built. Each component repo carries them in one `(guard)` criterion, which asks only that the existing tests stay green. In the `criteria` lists, `(replaces AC-001.<n>)` names a criterion of that repo's own spec 001, not a system criterion. The worker's checks criterion (its own AC-001.8) stays active, because the new check only adds to it.
@@ -241,11 +241,11 @@ Leasing, retry, `stuck`, the budget need, pause, answers, landing, the ledger, t
   - `slot lost twice` as a `stuck` need, and a reached budget as the `budget` need;
   - the run record written to the run store by the report command, so no slot reads or writes the store.
 
-- **The system repo entry is more than data.** `cplat system ship entry apply` runs only the `gitops:` operations. AC-001.1, .6, .7, .11, .14, .16, .22 and .23 also need hand-written files in this repo: the installer, the host command, an external kustomize package, system.yaml keys that no operation sets, docs and a CI workflow. They were built like code in the feature PR `feature/001-m1-system-repo`; the new work goes the same way in `feature/001-auth-mode-budget`. AC-001.24, the journey, comes only after everything has merged.
+- **The system repo entry is more than data.** `cplat system ship entry apply` runs only the `gitops:` operations. AC-001.1, .6, .7, .11, .14, .16, .22 and .23 also need hand-written files in this repo: the installer, the host command, an external kustomize package, system.yaml keys that no operation sets, docs and a CI workflow. They were built like code in the feature PR `feature/001-m1-system-repo`; the new work goes the same way in `feature/001-auth-mode-budget`. AC-001.25, the journey, comes only after everything has merged.
 
 ## castline-gitops — Installer, docs, tests and journey follow the Claude auth mode
 
-**Shape:** `system` · **Criteria:** AC-001.1, AC-001.6, AC-001.7, AC-001.11, AC-001.14, AC-001.16, AC-001.17, AC-001.22, AC-001.23, AC-001.24 · **Depends on:** []
+**Shape:** `system` · **Criteria:** AC-001.1, AC-001.6, AC-001.7, AC-001.11, AC-001.14, AC-001.16, AC-001.17, AC-001.22, AC-001.23, AC-001.25 · **Depends on:** []
 
 ### New work: castline-gitops
 
@@ -258,7 +258,7 @@ Leasing, retry, `stuck`, the budget need, pause, answers, landing, the ledger, t
 - **`tests/e2e/broken-check.sh` (AC-001.22).** A second case installs with `--claude-auth subscription` and no budget on the e2e line repo, whose policy is `mode: cost`. The install must end non-zero with the "budget policy" row and its fix, and without a "daily budget setting" row. It reports PENDING until the new control image is pinned. The other e2e runs stay on `api-key` with USD 5, which equals that repo's `usd_per_day`.
 - **`README.md`.** The install command for both modes; the matching `.platform/dispatch.yml` for each (`budget: {mode: plan}`, or `budget: {mode: cost, usd_per_day: <n>}`). **Raising the budget** is described wrongly today: it needs the new value in the line repo's `dispatch.yml` on main and the same value in a re-run of the install command.
 - **`docs/threat-model.md`.** Usage by Castline is bounded by the USD budget or the plan stops, depending on the mode; a unit that changes the budget policy stops the line.
-- **`docs/journey/m1.md` (AC-001.24).**
+- **`docs/journey/m1.md` (AC-001.25).**
   - Preparation: the policy file per mode, and usage credits (paid usage beyond the plan) switched off in the Claude account, because no program can read that setting.
   - The install command and the expected status per mode.
   - Drill D5 per mode. API key: lower the budget in both places. Subscription: show a plan stop or usage-limit hold when one occurs, with its reason and end time and no notification; else record "not observed".
@@ -353,7 +353,7 @@ Why this design: a NetworkPolicy matches IPs, and these hosts sit behind changin
   - control's own App token, the most powerful credential on the server, which needs write on line repos to land pull requests, commit answers and write issue comments (the freeze comments); a freeze comment can be edited by anyone with write access but not by the issue author, and control signs it so that any edit is detected;
   - that unit tokens carry `actions: write`, because `cplat pr wait` reruns stuck or flaky CI runs, but no workflows or administration. So a unit that needs a workflow change (for example `/platform:update`) always escalates to the owner.
 - README: the privacy list (A12), including the notification host and the result of the logging run, and the "under construction, no license" banner (A1).
-- After every repo has merged and runs in dev, the measured journey runs with a budget of USD 30 on an API-key install, or under the plan stops on a subscription. `docs/journey/m1.md` records the auth mode, wall time, tokens, money, plan usage, a person's minutes and defects against the two targets, and the week-long target as "not yet measured" when shorter (A13, A14). M1 is finished when this record exists.
+- After every repo has merged and runs in dev, the measured journey starts at the promotion to prod on the owner's home cluster (AC-001.25) and runs with a budget of USD 30 on an API-key install, or under the plan stops on a subscription. `docs/journey/m1.md` records the auth mode, wall time, tokens, money, plan usage, a person's minutes and defects against the two targets, and the week-long target as "not yet measured" when shorter (A13, A14). M1 is finished when this record exists.
 
 ## castline-control — Usage limit, status and install check follow the Claude auth mode
 
@@ -638,6 +638,6 @@ How `castline-ctl` and the host command treat them:
    - `castline status` shows the auth mode and only that mode's usage line;
    - on a subscription, the first unit runs alone, status then shows its reading, and both slots fill afterwards;
    - `install-e2e.yml` is green on main, with the subscription case no longer PENDING.
-7. **Journey.** Run it in the install's auth mode and commit `docs/journey/m1.md` (AC-001.24). M1 is finished only then.
+7. **Journey.** Run it in the install's auth mode and commit `docs/journey/m1.md` (AC-001.25). M1 is finished only then.
 
 **Egress:** the new work adds no destination. The egress logging run stays as planned before: `log-only` for one real unit (PR `chore/001-egress-log-only`), then the frozen allowlist and README list with `enforce` restored (PR `chore/001-egress-allowlist`).

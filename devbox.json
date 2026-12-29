@@ -21,6 +21,7 @@
       "cluster-up": "bash scripts/local-cluster.sh up \"$@\"",
       "cluster-down": "bash scripts/local-cluster.sh down \"$@\"",
       "cluster-ui": "bash scripts/local-cluster.sh ui \"$@\"",
+      "worker-logs": "bash scripts/worker-logs.sh \"$@\"",
       "render-check": "bash scripts/uv-script.sh scripts/render.py --check",
       "service-crds": "bash scripts/uv-script.sh scripts/check-service-crds.py",
       "contract-pins": "bash scripts/uv-script.sh scripts/check-contract-pins.py",
