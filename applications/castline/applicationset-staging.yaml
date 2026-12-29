@@ -6,7 +6,13 @@ metadata:
 spec:
   generators:
   - list:
-      elements: []
+      elements:
+      - name: castline-control
+        namespace: castline-staging
+      - name: castline-worker
+        namespace: castline-staging
+      - name: castline-egress
+        namespace: castline-staging
   template:
     metadata:
       name: '{{name}}-staging'

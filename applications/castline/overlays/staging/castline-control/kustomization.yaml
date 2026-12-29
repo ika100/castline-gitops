@@ -1,0 +1,7 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../../external/castline-control
+images:
+- name: ghcr.io/ika100/castline-control
+  newTag: sha-d01a4973769445bb426290ae6931b99b2fa9a51b

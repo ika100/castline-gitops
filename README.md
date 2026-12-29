@@ -150,3 +150,21 @@ Component PRs opened by `/component:ship` carry a `Service-ref: <owner>/<repo>@<
 Firing alerts become issues (spec 092): `.github/workflows/alerts.yml` polls every 15 minutes, only on the self-hosted runner (`CI_RUNNER`). Declare rules under `environments.<env>.observability` in `system.yaml` (`ServiceDown` is built in; `alerts: false` turns the poll off). Issues go to each component's `repo`, which needs the GitHub App (`cplat platform app setup`) or, as the alternative, the secret `ALERTS_TOKEN` (Issues: read and write; `cplat platform doctor` checks it), else to this repo. Try it: `gh workflow run alerts.yml -f dry_run=true`. See `CLAUDE.md`.
 
 Updates to this skeleton: `/platform:update`.
+
+<!-- system:overview -->
+## Components
+
+| Component | Type | Repo | Environments |
+|---|---|---|---|
+| castline-control | service | ika100/castline-control | dev, staging |
+| castline-egress | service | ika100/castline-gitops | dev, staging |
+| castline-worker | service | ika100/castline-worker | dev, staging |
+
+## Environments
+
+dev, staging, prod
+
+## URLs
+
+No component is exposed.
+<!-- /system:overview -->

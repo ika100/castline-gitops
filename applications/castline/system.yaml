@@ -47,6 +47,7 @@ components:
       kustomize: external/castline-control
     instances:
       dev: {}
+      staging: {}
   castline-worker:
     type: service
     lang: python
@@ -83,6 +84,8 @@ components:
     instances:
       dev:
         replicas: 2
+      staging:
+        replicas: 1
   # The allowlist egress proxy and the NetworkPolicies of control, the workers and the proxy (spec 001, plan:
   # castline-gitops). Hand-written package: review it like code. Its Squid image is pinned by digest inside the package
   # (deployment.yaml), not by the overlay tag; tests/static/check_manifests.py fails when the two drift apart.
@@ -95,3 +98,4 @@ components:
       kustomize: external/castline-egress
     instances:
       dev: {}
+      staging: {}
