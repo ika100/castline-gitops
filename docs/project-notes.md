@@ -34,6 +34,12 @@ Deliberate deviations from the skeleton and guidance for spec 001 (M1), loaded b
   credentials Job, because an external component has no `secrets: generate`. `operators/` (External Secrets) is still
   rendered from before and `install.sh` still applies it; no component needs it now, so the 6.0 migration can drop it.
 
+## Reading the workers' logs
+
+- `devbox run worker-logs [-- --all]` prints the worker logs of the local cluster `castline-local` (read-only; own script
+  `scripts/worker-logs.sh`). A worker's container ends after each unit, so a failed unit's `build_log_tail` and
+  `session_log_tail` are in the previous container's log, which the script prints first.
+
 ## Gates
 
 - `devbox run ci-extra` (`tests/static/run.sh`, the required `ci-extra` check): shellcheck (package `shellcheck` in

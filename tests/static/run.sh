@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.."
 
 echo "== shellcheck"
 shellcheck -s sh install.sh bin/castline
-shellcheck -s bash tests/static/*.sh tests/egress/*.sh tests/e2e/*.sh
+shellcheck -s bash tests/static/*.sh tests/egress/*.sh tests/e2e/*.sh scripts/worker-logs.sh
 echo "OK: shellcheck"
 
 echo "== README privacy list = proxy allowlists"
