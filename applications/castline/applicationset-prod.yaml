@@ -7,6 +7,10 @@ spec:
   generators:
   - list:
       elements:
+      - name: castline-control
+        namespace: castline-prod
+      - name: castline-worker
+        namespace: castline-prod
       - name: castline-egress
         namespace: castline-prod
   template:
