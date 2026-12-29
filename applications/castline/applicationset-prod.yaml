@@ -6,7 +6,9 @@ metadata:
 spec:
   generators:
   - list:
-      elements: []
+      elements:
+      - name: castline-egress
+        namespace: castline-prod
   template:
     metadata:
       name: '{{name}}-prod'
