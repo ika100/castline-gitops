@@ -309,8 +309,9 @@ else
   apply_secret castline-item-key --from-file=CASTLINE_ITEM_KEY="$WORK/item-key"
 fi
 
-# Argo CD -> the system repo. Without --ref (or --ref main) the root Application follows main; with another ref the
-# ApplicationSets of that ref are applied directly, pinned to it (a test install that does not follow main).
+# Argo CD -> the system repo, its dev environment only: staging and prod run on the owner's own clusters, never on an
+# installed server. Without --ref (or --ref main) the root Application follows main; with another ref the
+# ApplicationSet of that ref is applied directly, pinned to it (a test install that does not follow main).
 raw="https://raw.githubusercontent.com/${SYSTEM_REPO}/${REF}"
 retarget() { sed "s#https://github.com/${TEMPLATE_REPO}#https://github.com/${SYSTEM_REPO}#g" "$1"; }
 code=$(curl -sSL --proto '=https' --tlsv1.2 --retry 3 -o "$WORK/operators-root.yaml" -w '%{http_code}' "$raw/operators/root.yaml" || true)
@@ -336,10 +337,10 @@ elif [ "$code" != 404 ]; then
   fail "could not read $raw/operators/root.yaml (HTTP $code)" "check that $SYSTEM_REPO is public and --ref $REF exists"
 fi
 if [ "$REF" = main ]; then
-  fetch "$raw/bootstrap/castline-root.yaml" "$WORK/root.yaml"
+  fetch "$raw/bootstrap/environments/castline-dev.yaml" "$WORK/root.yaml"
   retarget "$WORK/root.yaml" | kc apply -n argocd -f - >/dev/null
 else
-  fetch "$raw/applications/castline/applicationset.yaml" "$WORK/appset.yaml"
+  fetch "$raw/applications/castline/applicationset-dev.yaml" "$WORK/appset.yaml"
   retarget "$WORK/appset.yaml" | sed "s#targetRevision: main#targetRevision: ${REF}#" | kc apply -n argocd -f - >/dev/null
 fi
 

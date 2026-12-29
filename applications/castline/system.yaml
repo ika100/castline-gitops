@@ -15,15 +15,19 @@ gateway:
 # environments: host is the hostname template ({component}, {system}, {env}); no host = not exposed there.
 # policy: Kyverno guard rails per environment: off | audit | enforce (starter: off everywhere).
 # promote: after-dev-smoke = a green dev smoke promotes staging by itself; manual (default) = only /instance:promote.
+# cluster: which cluster of ika100/clusters runs it: local (k3d on the owner's Mac) or home (k3s on the TrueNAS VM).
 environments:
   dev:
+    cluster: local
     host: "{component}.{system}-dev.localhost"
     policy: "off"
   staging:
+    cluster: local
     promote: after-dev-smoke
     policy: "off"
     # host: "{component}.staging.example.com"
   prod:
+    cluster: home
     policy: "off"
     # host: "{component}.example.com"
 # components: add with `/component:new`; each runs in the environments listed under its `instances`.
