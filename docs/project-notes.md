@@ -34,6 +34,31 @@ Deliberate deviations from the skeleton and guidance for spec 001 (M1), loaded b
   credentials Job, because an external component has no `secrets: generate`. `operators/` (External Secrets) is still
   rendered from before and `install.sh` still applies it; no component needs it now, so the 6.0 migration can drop it.
 
+## The owner's own environments (owner's decision 2026-12-29)
+
+- dev and staging run on the local k3d cluster, prod on `home` (k3s on the TrueNAS VM, ika100/clusters), promoted the
+  standard way. `install.sh` is for other people's fresh machines and brings only dev there
+  (`tests/static/run.sh` checks that).
+- `KUBE_CONTEXT=<ctx> devbox run env-setup -- <env> ...` (own script `scripts/env-setup.sh`, **human only**) writes one
+  environment's Secrets and applies its root Application. It refuses a cluster that does not enforce NetworkPolicies.
+  `devbox run env-setup-test` tests it on two throwaway k3d clusters (needs Docker).
+- **Staging and prod sign in with the owner's Claude subscription** (owner's decision 2026-12-29, instead of an API key).
+  Until sdlc-foundry#1795 is fixed and the images are rebuilt on it, their line repos keep `{mode: cost, usd_per_day: <n>}`:
+  the amount is compared with a list-price estimate, not money paid. Claude's own usage limit already holds new units
+  until its reset in that mode; the stop at 80 % of the 5-hour window and the weekly pace (AC-001.18) need `mode: plan`.
+- **Never `devbox run bootstrap` on `home`:** it applies `operators/root.yaml`, which takes over the External Secrets
+  installed there, and the combined root with every environment. After a new `cluster-up`, run `env-setup` for dev: it
+  replaces the combined root by one per environment.
+- Every environment has a line repo of its own: dev castline-e2e-line, staging castline-staging-line, prod
+  castline-sandbox.
+- **Staging and prod each have a GitHub App of their own** (`castline-staging`, `castline-ika100`); dev shares
+  `castline-e2e` with the install e2e, never more than these two. An App installation has one hourly API allowance. On
+  2026-12-29 dev and two overlapping e2e runs shared it, and every claim on both clusters failed from 11:02 to 11:16 UTC:
+  `cplat` waits for the hourly reset, control stops the claim after 55 s and answers `503 dispatcher_failed`.
+- Permissions of such an App: Contents, Pull requests, Issues and Actions write; Checks, Commit statuses and
+  Administration read; never Workflows. No webhook. Install it only on the environment's line repos and run store.
+- `bin/castline` reaches another cluster with `KUBE_CONTEXT` and `CASTLINE_NAMESPACE`.
+
 ## Reading the workers' logs
 
 - `devbox run worker-logs [-- --all]` prints the worker logs of the local cluster `castline-local` (read-only; own script

@@ -13,6 +13,9 @@
 # arguments: line 1 is the token, everything after it is the answer text. Control checks that the token's user is an
 # admin of the system repo (401 github_signin_missing, 403 admin_required).
 #
+# On the owner's own cluster (scripts/env-setup.sh) it runs from any machine with access to it, without sudo:
+#   KUBE_CONTEXT=<context> CASTLINE_NAMESPACE=castline-prod bin/castline status
+#
 # Exit codes (the contract of plan 001): 0 ok; 1 `check` found failing checks; 2 a refusal (401, 403, 404, 409: control's
 # message is printed as is) or a usage error; 3 control unavailable or an unlisted answer.
 set -eu
@@ -44,8 +47,16 @@ case "$cmd" in
   *) usage >&2; exit 2 ;;
 esac
 
-[ "$(id -u)" = 0 ] || die 2 "run it with sudo (sudo castline $cmd): the k3s kubeconfig is readable by root only"
-command -v k3s >/dev/null 2>&1 || die 3 "k3s is not installed on this machine: run install.sh first"
+if [ -n "${KUBE_CONTEXT:-}" ]; then
+  command -v kubectl >/dev/null 2>&1 || die 3 "kubectl is not installed on this machine"
+  kc() { kubectl --context "$KUBE_CONTEXT" "$@"; }
+  shown="kubectl --context $KUBE_CONTEXT"
+else
+  [ "$(id -u)" = 0 ] || die 2 "run it with sudo (sudo castline $cmd): the k3s kubeconfig is readable by root only"
+  command -v k3s >/dev/null 2>&1 || die 3 "k3s is not installed on this machine: run install.sh first"
+  kc() { k3s kubectl "$@"; }
+  shown="sudo k3s kubectl"
+fi
 
 # the invoking user's GitHub sign-in
 token="${GH_TOKEN:-}"
@@ -58,14 +69,14 @@ if [ -z "$token" ] && command -v gh >/dev/null 2>&1; then
 fi
 [ -n "$token" ] || die 2 "no GitHub sign-in found: run 'gh auth login' as your own user (an admin of the system repo), then 'sudo castline $cmd' again"
 
-if ! k3s kubectl -n "$NS" get deploy castline-control >/dev/null 2>&1; then
-  die 3 "control is not running in $NS: check 'sudo k3s kubectl -n $NS get pods'"
+if ! kc -n "$NS" get deploy castline-control >/dev/null 2>&1; then
+  die 3 "control is not running in $NS: check '$shown -n $NS get pods'"
 fi
 
 rc=0
 { printf '%s\n' "$token"; [ -z "$text" ] || printf '%s' "$text"; } \
-  | k3s kubectl exec -i -n "$NS" deploy/castline-control -c app -- castline-ctl "$@" || rc=$?
+  | kc exec -i -n "$NS" deploy/castline-control -c app -- castline-ctl "$@" || rc=$?
 case "$rc" in
   0|1|2|3) exit "$rc" ;;
-  *) die 3 "control did not answer (kubectl exec exited $rc): check 'sudo k3s kubectl -n $NS get pods'" ;;
+  *) die 3 "control did not answer (kubectl exec exited $rc): check '$shown -n $NS get pods'" ;;
 esac
