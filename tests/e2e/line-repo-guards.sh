@@ -11,9 +11,9 @@ check() { if [ "$1" = 0 ]; then echo "ok    $2"; else echo "FAIL  $2"; failures=
 # GITHUB_TOKEN (the workflow's own, read-only) only lifts the rate limit: shared CI runners are often over the anonymous one
 auth=()
 if [ -n "${GITHUB_TOKEN:-}" ]; then auth=(-H "Authorization: Bearer $GITHUB_TOKEN"); fi
-# fetch <url> [curl args]: up to 8 tries in about 2 minutes. On 2026-12-29 two of three runs got a trusted certificate of
-# another name for api.github.com here; curl --retry does not cover that. The certificate is always verified: a failed
-# try only prints which address answered and with which names, so the cause can be found.
+# fetch <url> [curl args]: up to 8 tries in about 2 minutes. The certificate is always verified: a failed try only prints
+# which address answered and with which names. That showed on 2026-12-29 why some runs met Traefik's certificate here
+# (runner-proxy.sh, which runs before this).
 fetch() {
   local url=$1 host try
   shift

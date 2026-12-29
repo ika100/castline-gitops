@@ -140,6 +140,8 @@ jobs:
         run: |
           sudo --preserve-env=GH_TOKEN castline check || true
           echo "::notice title=pending::castline check runs (output above) but counts only once the castline-e2e App has Administration: read and the variable CASTLINE_E2E_CHECK_ALL is true"
+      - name: the runner's own GitHub proxy stays reachable next to k3s (CI only)
+        run: sudo bash tests/e2e/runner-proxy.sh
       - name: adversarial tests in a worker pod
         run: sudo bash tests/e2e/adversarial.sh $STRICT
       - name: control is not reachable from outside the cluster
