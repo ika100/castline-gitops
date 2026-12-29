@@ -6,8 +6,8 @@
 #     --claude-auth api-key|subscription --claude-credential-file <f> [--daily-budget-usd <n>] \
 #     --github-app-id <id> --github-app-key-file <f>
 #
-# 1. checks the settings, and that the cluster enforces NetworkPolicies: without them a worker, which reads text written
-#    by strangers, could reach the owner's home network;
+# 1. checks the settings, the free disk space, and that the cluster enforces NetworkPolicies: without them a worker,
+#    which reads text written by strangers, could reach the owner's home network;
 # 2. writes the Secrets of castline-<env> (values only from files);
 # 3. applies bootstrap/environments/castline-<env>.yaml, so Argo CD follows main.
 #
@@ -96,6 +96,21 @@ for other in dev staging prod; do
     case ",$theirs," in *",$repo,"*) die "castline-$other on this cluster already serves $repo" "give $ENVIRONMENT a line repo of its own" ;; esac
   done
 done
+
+# room: the images take about 7 GiB and each worker unpacks 3.4 GiB. On a full disk Kubernetes evicts pods, also those of
+# other systems on the cluster. An environment that already runs has its room and is only set up again.
+MIN_DISK_GIB=${CASTLINE_MIN_DISK_GIB:-15}
+if ! k -n "$NS" get deploy castline-worker >/dev/null 2>&1; then
+  roomiest=0
+  for node in $(k get nodes -o jsonpath='{.items[*].metadata.name}'); do
+    free=$(k get --raw "/api/v1/nodes/$node/proxy/stats/summary" \
+      | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["node"]["fs"]["availableBytes"] // 2**30)') \
+      || die "could not read the free disk space of node $node"
+    [ "$free" -le "$roomiest" ] || roomiest=$free
+  done
+  [ "$roomiest" -ge "$MIN_DISK_GIB" ] || die "no node has $MIN_DISK_GIB GiB of free disk (the most: $roomiest GiB). Nothing was installed" \
+    "make room or give the node a bigger disk; look again with: KUBE_CONTEXT=$KUBE_CONTEXT devbox run cluster-room"
+fi
 
 echo "Environment $ENVIRONMENT (namespace $NS) on the cluster of context $KUBE_CONTEXT"
 echo "  line repos: $REPOS · run store: $RUNS_REPO · Claude: $CLAUDE_AUTH${BUDGET:+, USD $BUDGET per day}"
