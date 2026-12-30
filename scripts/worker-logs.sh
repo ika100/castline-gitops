@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
-# Print the logs of castline-worker (or castline-control) on the local cluster, read-only (kubectl get and logs, nothing
+# Print the logs of castline-worker (or castline-control) on the local cluster or in prod, read-only (kubectl get and logs, nothing
 # else). A worker's container ends after each unit, so the previous container of each pod comes first: a failed unit's
 # build_log_tail and session_log_tail are there.
 # Usage: devbox run worker-logs [-- [dev|staging] [--control] [--all]]   (default: dev, the workers, without health
-# probes and idle polls)
+# probes and idle polls). Prod only by name: KUBE_CONTEXT=<ctx> devbox run worker-logs -- prod [--control] [--all]
 set -euo pipefail
-CTX=k3d-castline-local   # fixed on purpose: this never reads another cluster
+CTX=k3d-castline-local   # fixed for dev and staging: only the word prod reads another cluster
 NS=castline-dev APP=castline-worker all=""
 for arg in "$@"; do
   case "$arg" in
     dev|staging) NS=castline-$arg ;;
+    prod) NS=castline-prod CTX=${KUBE_CONTEXT:?name the cluster of prod: KUBE_CONTEXT=<ctx>} ;;
     --control) APP=castline-control ;;
     --all) all=1 ;;
-    *) echo "usage: devbox run worker-logs [-- [dev|staging] [--control] [--all]]" >&2; exit 2 ;;
+    *) echo "usage: devbox run worker-logs [-- [dev|staging|prod] [--control] [--all]]" >&2; exit 2 ;;
   esac
 done
 kc() { kubectl --context "$CTX" -n "$NS" --request-timeout=30s "$@"; }
