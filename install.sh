@@ -249,7 +249,7 @@ else
   kc create namespace argocd --dry-run=client -o yaml | kc apply -f - >/dev/null
   kc apply -n argocd --server-side --force-conflicts -f "$WORK/argocd.yaml" >/dev/null
 fi
-for d in argocd-repo-server argocd-server argocd-applicationset-controller; do
+for d in argocd-redis argocd-repo-server argocd-server argocd-applicationset-controller; do
   kc -n argocd rollout status "deploy/$d" --timeout=600s >/dev/null || fail "Argo CD ($d) did not become ready" "check: sudo k3s kubectl -n argocd get pods"
 done
 kc -n argocd rollout status statefulset/argocd-application-controller --timeout=600s >/dev/null \
