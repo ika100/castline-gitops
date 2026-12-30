@@ -60,8 +60,9 @@ components:
       readiness: /ready
     user: 10001
     metrics: /metrics
-    # Only emptyDir volumes: /tmp, the worktree /work and the Nix store /nix (devbox writes to it; the worker refills it
-    # from its image at every container start, about 3.4 GB), so no pod sees another pod's files (AC-001.6).
+    # Only emptyDir volumes: /tmp, the worktree /work and the Nix store /nix (devbox writes to it; at every container
+    # start the worker makes it its image's store again, about 1.5 GB plus links into the image), so no pod sees another
+    # pod's files (AC-001.6).
     volumes:
       nix: /nix
       tmp: /tmp
