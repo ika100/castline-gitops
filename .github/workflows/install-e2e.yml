@@ -78,6 +78,9 @@ jobs:
           printf '%s\n' "$E2E_APP_KEY" > "$d/app.pem"
           sudo --preserve-env=GH_TOKEN,APP_ID,RUNNER_TEMP bash tests/e2e/broken-check.sh \
             "${{ github.repository_owner }}" "${{ github.repository }}" "${{ github.event.pull_request.head.sha || github.sha }}"
+      - name: diagnostics (Argo CD and its Redis)
+        if: failure()
+        run: sudo bash tests/e2e/argocd-diag.sh
 
   install:
     name: install on a fresh VM (AC-001.1) + adversarial (AC-001.6) + reach (AC-001.14) + egress record (AC-001.11)
@@ -190,7 +193,7 @@ jobs:
           sudo k3s kubectl get nodes -o wide || true
           sudo k3s kubectl -n argocd get applications || true
           sudo k3s kubectl -n argocd get applications -o jsonpath='{range .items[*]}{.metadata.name}: {.status.conditions[*].message}{"\n"}{end}' || true
-          sudo k3s kubectl -n argocd logs deploy/argocd-repo-server --tail=60 || true
+          sudo bash tests/e2e/argocd-diag.sh || true
           sudo k3s kubectl -n castline-dev get all,networkpolicies,secrets || true
           sudo k3s kubectl -n castline-dev describe pods || true
           sudo k3s kubectl -n castline-dev logs deploy/castline-egress --tail=200 || true
