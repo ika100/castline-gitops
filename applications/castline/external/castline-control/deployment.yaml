@@ -67,7 +67,8 @@ spec:
           limits:
             # every owner call and claim starts cplat processes; 500m throttled them past castline-ctl's 10 s limit
             cpu: "2"
-            memory: 512Mi
+            # 512Mi was not enough for two claims beside the owner's calls: OOMKilled in prod on 2026-12-30
+            memory: 1Gi
         startupProbe:
           httpGet:
             path: /health
