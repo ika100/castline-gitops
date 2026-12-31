@@ -1,7 +1,7 @@
 ---
 spec_id: 002-m2-decide-from-anywhere
 title: 'M2: decide from anywhere'
-status: draft
+status: approved
 priority: P1
 shape: system
 docs: needed
@@ -121,3 +121,4 @@ As an owner whose Mac now takes orders from a phone, I want a stolen phone, a st
 - 2026-12-30 created
 - 2026-12-30 priority P1 proposed: P1: normal bug or feature
 - 2026-12-31 amended by the owner's answers: the MCP server stays in the home network and the phone goes through Claude Code on the Mac, with no way in from the internet (AC-002.1, AC-002.2, AC-002.9, AC-002.10, AC-002.12 reworked in this never approved draft; added AC-002.13, the limited Castline session, and AC-002.14, the Mac asleep or away); all decisions are allowed from the phone; the 30-day sign-in is not needed for now; existing repos joining the line moves to a later spec (withdrew AC-002.11; AC-002.7 without several repos); A8, A9, A10 revised into A17, A18, A19; A11, A12 dropped; added A20 to A24
+- 2026-12-31 approved
