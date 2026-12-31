@@ -127,7 +127,8 @@ when a recorded connection goes to a host that is not listed here.
 ### Not through the proxy
 
 - The install itself downloads k3s (`github.com`, `raw.githubusercontent.com`), Argo CD (`raw.githubusercontent.com`),
-  the container images of the cluster (`docker.io`, `quay.io`, `ghcr.io`, `registry.k8s.io`) and the External Secrets
+  the container images of the cluster (`docker.io`, `quay.io`, `ghcr.io`,
+  `registry.k8s.io`, `public.ecr.aws`) and the External Secrets
   chart (`charts.external-secrets.io`); Argo CD reads this repo from `github.com`.
 - **Egress logging run:** pending. Before the lists are frozen, one real unit runs with the proxy in `log-only` mode;
   every host in its log is added here and to the allowlist, or removed at its source (plan 001, "System repo PR" step 4).

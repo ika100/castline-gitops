@@ -65,6 +65,8 @@ jobs:
       - name: nothing was installed
         run: |
           if command -v k3s >/dev/null 2>&1; then echo "k3s was installed by a refused install"; exit 1; fi
+      - name: "CI only: Redis image from a mirror (public.ecr.aws limits the shared runners)"
+        run: sudo bash tests/e2e/registry-mirror.sh
       - name: castline check names a run store the App cannot reach (AC-001.22); a subscription re-run needs no budget (AC-001.23)
         if: env.STRICT == '--strict'
         env:
@@ -119,6 +121,8 @@ jobs:
           if [ "${n:-1}" != 2 ]; then
             echo "::notice title=pending::the dev overlay runs ${n:-1} worker(s); exactly 2 comes with the entry PR compose/001-m1-one-owner-s-server"
           fi
+      - name: "CI only: Redis image from a mirror (public.ecr.aws limits the shared runners)"
+        run: sudo bash tests/e2e/registry-mirror.sh
       - name: the one install command (--ref of this commit), ending in castline check with every row passing (AC-001.1, AC-001.22)
         env:
           # the owner's sign-in that `castline check` sends to control (an admin's token, metadata read on this repo)
