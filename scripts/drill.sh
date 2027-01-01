@@ -32,6 +32,10 @@ print(busy[0]["worker_id"], busy[0]["item_id"], busy[0]["lease_expires_at"])')
     case "$pod" in castline-worker-*) ;; *) echo "drill: '$pod' is no worker pod; nothing was stopped" >&2; exit 1 ;; esac
     echo "$(now) deleting $pod, which builds $item (lease until $lease)"
     kc delete pod "$pod" --wait=false
+    # the Deployment counts the pod as ready until it is gone, so wait for that before asking for the new one
+    for _ in $(seq 60); do [ -n "$(kc get pod "$pod" --ignore-not-found -o name)" ] || break; sleep 5; done
+    [ -z "$(kc get pod "$pod" --ignore-not-found -o name)" ] || { echo "drill: $pod is still there after 5 minutes" >&2; exit 1; }
+    echo "$(now) $pod is gone"
     kc rollout status deploy/castline-worker --timeout=1200s
     echo "$(now) the workers are complete again"
     ;;
