@@ -81,3 +81,7 @@ Deliberate deviations from the skeleton and guidance for spec 001 (M1), loaded b
 - `install-e2e.yml`: the install on a fresh VM, adversarial tests and their cluster mutants. Image-owned checks report
   PENDING until the castline-control and castline-worker images exist; then set the repository variable
   `CASTLINE_E2E_STRICT=true`.
+- **A plan goes to main only when its build starts** (owner's decision 2027-01-01): `contract-pins` compares every new
+  pin with all plans in `docs/plan/`, drafts too, so a plan whose rules a component does not have yet turns the check
+  red for each of its pins. The M2 plan waits in a draft pull request until M1 is recorded. `contract-pins` is not a
+  required check on main: look at it before merging a pin by hand, and note that pin-dev merged one with it red (#72).
