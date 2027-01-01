@@ -4,4 +4,4 @@ resources:
 - ../../../external/castline-control
 images:
 - name: ghcr.io/ika100/castline-control
-  newTag: sha-9f0aa81c21b620621c9bc7caaca6e9688854bdad
+  newTag: sha-a8d68e147a750884869a22e08853feb5f04b991f
